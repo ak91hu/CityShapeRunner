@@ -32,14 +32,25 @@ _image_slot = threading.Lock()
 
 _HUNGARIAN_CITIES: Final = {"Milan": "Milánó", "Turin": "Torinó"}
 HUNGARIAN_LABELS: Final[dict[str, str]] = {
-    "airplane": "repülőgép", "camel": "teve", "cat": "macska", "chess_pawn": "sakkgyalog",
-    "christmas_stocking": "karácsonyi zokni", "cowboy_boot": "cowboycsizma", "elephant": "elefánt",
-    "flamingo": "flamingó", "flower": "virág", "gingerbread_man": "mézeskalács ember",
-    "hammer": "kalapács", "heart": "szív", "high_heel": "magas sarkú cipő", "horseshoe": "patkó",
-    "hourglass": "homokóra", "house": "ház", "mountain": "hegy", "mushroom": "gomba",
-    "peace_hand": "békejel kézzel", "rubber_duck": "gumikacsa", "saxophone": "szaxofon",
-    "seahorse": "csikóhal", "snail": "csiga", "snake": "kígyó", "star": "csillag", "swan": "hattyú",
-    "tent": "sátor", "trophy": "serleg", "umbrella": "esernyő", "whale": "bálna",
+    "acorn": "makk", "airplane": "repülőgép", "anchor": "horgony", "apple": "alma", "arrow": "nyíl",
+    "bat": "denevér", "bear": "medve", "bell": "harang", "bottle": "palack", "bow_tie": "csokornyakkendő",
+    "butterfly": "pillangó", "cactus": "kaktusz", "camel": "teve", "candle": "gyertya", "car": "autó",
+    "castle": "vár", "cat": "macska", "chess_pawn": "sakkgyalog", "christmas_stocking": "karácsonyi zokni",
+    "cowboy_boot": "cowboycsizma", "crown": "korona", "dachshund": "tacskó", "dinosaur": "dinoszaurusz",
+    "dog": "kutya", "duck": "kacsa", "elephant": "elefánt", "fish": "hal", "flame": "láng",
+    "flamingo": "flamingó", "flower": "virág", "ghost": "szellem", "gingerbread_man": "mézeskalács ember",
+    "giraffe": "zsiráf", "glasses": "szemüveg", "guitar": "gitár", "hammer": "kalapács", "heart": "szív",
+    "high_heel": "magas sarkú cipő", "horseshoe": "patkó", "hourglass": "homokóra", "house": "ház",
+    "ice_cream": "fagylalt", "kangaroo": "kenguru", "key": "kulcs", "kite": "papírsárkány",
+    "lighthouse": "világítótorony", "lightning": "villám", "llama": "láma", "moon": "hold", "mountain": "hegy",
+    "mushroom": "gomba", "note": "hangjegy", "octopus": "polip", "paprika": "paprika",
+    "peace_hand": "békejel kézzel", "penguin": "pingvin", "pine_tree": "fenyőfa", "rabbit": "nyúl",
+    "reindeer": "rénszarvas", "robot": "robot", "rocket": "rakéta", "rooster": "kakas",
+    "rubber_duck": "gumikacsa", "sailboat": "vitorlás", "saxophone": "szaxofon", "seahorse": "csikóhal",
+    "shark": "cápa", "snail": "csiga", "snake": "kígyó", "snowman": "hóember", "speech_bubble": "szövegbuborék",
+    "star": "csillag", "stegosaurus": "stegosaurus", "submarine": "tengeralattjáró", "swan": "hattyú",
+    "sword": "kard", "teapot": "teáskanna", "tent": "sátor", "tree": "fa", "trophy": "serleg",
+    "tulip": "tulipán", "turtle": "teknős", "umbrella": "esernyő", "whale": "bálna", "windmill": "szélmalom",
     "wine_glass": "borospohár", "witch_hat": "boszorkánykalap",
 }
 

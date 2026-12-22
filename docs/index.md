@@ -47,6 +47,7 @@ the ignored `test-results/` folder.
 
 [Development and Ponytail workflow](development/workflow.md) ·
 [UI design](design/ui-design.md) ·
+[Hungarian drawings](reports/2026-12-22-hungarian-drawings.md) ·
 [City pages and guidance](reports/2026-12-22-city-pages-and-guidance.md) ·
 [Street finds](reports/2026-12-22-street-finds.md) ·
 [OpenCode model selection](reports/2026-11-02-opencode-model-selection.md) ·

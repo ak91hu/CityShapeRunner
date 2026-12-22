@@ -8,6 +8,7 @@ download, so it also works in the smallest container.
 from __future__ import annotations
 
 import json
+from collections import Counter
 from functools import lru_cache
 from pathlib import Path
 
@@ -23,9 +24,12 @@ _FEATURED = 6
 def _load(path: Path) -> dict:
     """One city's file, with the address of the public page of every find."""
     data = json.loads(path.read_text(encoding="utf-8"))
+    taken: Counter = Counter()
     for find in data["finds"]:
         name = f"{find['shape'].replace('_', '-')}-{str(find['distance_km']).replace('.', '-')}-km"
-        find["page"] = f"/drawings/{path.stem}/{name}{'-bike' if find['sport'] == 'bike' else ''}"
+        page = f"/drawings/{path.stem}/{name}{'-bike' if find['sport'] == 'bike' else ''}"
+        taken[page] += 1
+        find["page"] = page if taken[page] == 1 else f"{page}-{taken[page]}"
     return data
 
 

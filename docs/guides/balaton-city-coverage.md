@@ -71,7 +71,7 @@ detail budget, and live placement and routing can change the final winner.
 | Balatonboglár | square, drum, diamond | drum, square, diamond |
 | Balatonederics | banana, square, diamond | square, paper_plane, diamond |
 | Balatonfenyves | square, drum, diamond | drum, square, diamond |
-| Balatonfőkajár | banana, square, arrow | drum, square, arrow |
+| Balatonfőkajár | banana, square, diamond | drum, square, diamond |
 | Balatonföldvár | square, drum, diamond | drum, square, diamond |
 | Balatonfüred | square, drum, diamond | drum, square, diamond |
 | Balatonfűzfő | square, paper_plane, diamond | square, diamond, clover |

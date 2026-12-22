@@ -66,9 +66,8 @@ Korlátok: a bíráló a keresés naplójában látta egyes városok jelöltjein
 alaknevét, de azt nem, melyik szám melyik. A rajzok felét is a bíráló modell készítette, emberi próbanézők nem voltak. A
 gyakori alakok (patkó, homokóra, hattyú) többször is szerepelnek.
 
-Új város készítése: `python scripts/build_street_finds.py search Város`, nagy
-városnál `Város@szélesség,hosszúság` egy kerületre; utána `sheets` és `accept`.
-Egyszerre legfeljebb két folyamat fusson 6 GB memóriájú gépen.
+A magyar rajzok azóta megújultak, a készítés lépései is változtak: lásd a
+[magyar rajzok jelentését](2026-12-22-hungarian-drawings.md).
 
 Az éles beállításokkal helyben mérve a folyamat csúcsa 101 MB volt; a
 találatok kérése 0,02 s CPU-időt, egy kész rajz `/generate` útja körülbelül
