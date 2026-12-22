@@ -9,19 +9,20 @@ maplibregl.setWorkerUrl(maplibreWorkerUrl);
 
 const PREVIEW_METRES_PER_SECOND = 35;
 const STYLE_URL = "https://tiles.openfreemap.org/styles/liberty";
-const FOLLOW_ZOOM = 18;
-const FOLLOW_PITCH = 65;
+const PREVIEW_CAMERA = { zoom: 18, pitch: 65, duration: 65 };
 const toLngLat = (points) => points.map(([lat, lng]) => [lng, lat]);
 const lineFeature = (points) => ({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: points } });
 const pointFeature = (point) => ({ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: point } });
 
-function followCamera(location) {
+function followCamera(location, { zoom, pitch }) {
   const [latitude, longitude] = location.position;
-  return { center: [longitude, latitude], bearing: location.heading,
-    zoom: FOLLOW_ZOOM, pitch: FOLLOW_PITCH };
+  return { center: [longitude, latitude], bearing: location.heading, zoom, pitch };
 }
 
-function RouteWalkthroughMap({ walkthrough, location }) {
+export function RouteWalkthroughMap({
+  walkthrough, location, camera = PREVIEW_CAMERA,
+  label = "Animated 3D map of the planned route and mapped buildings",
+}) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
   const locationRef = useRef(location);
@@ -55,7 +56,7 @@ function RouteWalkthroughMap({ walkthrough, location }) {
     try {
       map = new maplibregl.Map({
         container: containerRef.current, style: STYLE_URL,
-        ...followCamera(location), interactive: false,
+        ...followCamera(location, camera), interactive: false,
         canvasContextAttributes: { antialias: true },
       });
     } catch (error) {
@@ -96,7 +97,7 @@ function RouteWalkthroughMap({ walkthrough, location }) {
         });
         const current = locationRef.current;
         const [currentLatitude, currentLongitude] = current.position;
-        map.jumpTo(followCamera(current));
+        map.jumpTo(followCamera(current, camera));
         map.getSource("walkthrough-position").setData(pointFeature([currentLongitude, currentLatitude]));
         map.getSource("walkthrough-travelled").setData(lineFeature(toLngLat(current.travelled)));
         mapReady = true;
@@ -118,7 +119,7 @@ function RouteWalkthroughMap({ walkthrough, location }) {
     if (!map || !location) return;
     const [latitude, longitude] = location.position;
     try {
-      map.easeTo({ ...followCamera(location), duration: 65,
+      map.easeTo({ ...followCamera(location, camera), duration: camera.duration,
         easing: (progress) => progress, essential: true });
       map.getSource("walkthrough-position")?.setData(pointFeature([longitude, latitude]));
       map.getSource("walkthrough-travelled")?.setData(lineFeature(toLngLat(location.travelled)));
@@ -134,7 +135,7 @@ function RouteWalkthroughMap({ walkthrough, location }) {
   return (
     <div className="walkthrough-scene">
       <div ref={containerRef} className="walkthrough-map" role="region"
-        aria-label="Animated 3D map of the planned route and mapped buildings" />
+        aria-label={label} />
       {mapError && <div className="walkthrough-map-error" role="alert">
         <p>{mapError}</p>
         <button type="button" className="button button--secondary"

@@ -31,7 +31,8 @@ therefore be measured after deployment before increasing external API usage.
 ### Custom domain: paceasso.site
 
 The intended public application address is `https://paceasso.site/`. The frontend's
-canonical URL, structured data, sitemap, and robots file use this address.
+canonical URL, structured data, and robots file use this address, and so do the
+sitemap and drawing pages that `gps_art_wizzard/api/pages.py` serves.
 The existing `code.run` service URL remains useful as a rollout health check
 until the custom hostname is verified and its certificate is active.
 

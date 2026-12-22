@@ -9,7 +9,7 @@ export const API_PROXY_PATHS = [
   "/inkproof-analysis", "/night-readiness", "/route-landmarks", "/occasions",
   "/art-rescue", "/accessibility-readiness", "/lesson-pack", "/destinations",
   "/shape-templates", "/shape-placement-preview", "/walkthrough-diagnostics",
-  "/street-finds",
+  "/street-finds", "/drawings", "/rajzok", "/sitemap.xml",
 ];
 
 export default defineConfig({

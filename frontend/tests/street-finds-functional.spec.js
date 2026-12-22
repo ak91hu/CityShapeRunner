@@ -72,6 +72,19 @@ test("a visitor without an idea gets drawings from their streets and routes one"
   });
 });
 
+test("a ready drawing is shared as its own page", async ({ page }) => {
+  await mockFinds(page, { ...report, ready: true, finds: [{ ...report.finds[0], page: "/drawings/szeged/swan-10-6-km" }] });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: async (text) => { window.copiedLink = text; } } });
+  });
+  await openStreets(page);
+  await page.getByLabel("Where do you run or ride?").fill("Szeged");
+  await page.getByRole("button", { name: "Look in these streets" }).click();
+  await page.getByRole("button", { name: "Copy link to Swan, 10.6 km" }).click();
+  await expect(page.getByText("Link copied.")).toBeVisible();
+  expect(new URL(await page.evaluate(() => window.copiedLink)).pathname).toBe("/drawings/szeged/swan-10-6-km");
+});
+
 test("a copied link opens the same drawing for someone else", async ({ page }) => {
   await mockFinds(page);
   const generation = await mockGeneration(page);

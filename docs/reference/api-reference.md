@@ -62,6 +62,8 @@ generation sends the same safe explanation in its terminal error event.
 | `POST` | `/recognition-repair` | Re-route from the strongest visual landmarks | `200` |
 | `POST` | `/night-readiness` | Street-lighting and traffic exposure evidence | `200` |
 | `POST` | `/street-finds` | Drawings the local streets already come close to | `200` |
+| `GET` | `/drawings`, `/rajzok` | Public pages of the prepared drawings, English and Hungarian | `200` |
+| `GET` | `/sitemap.xml` | Every public page | `200` |
 | `POST` | `/route-landmarks` | Named sights within a corridor of the route | `200` |
 | `POST` | `/accessibility-readiness` | Wheelchair, steps, and surface evidence for a route | `200` |
 | `POST` | `/lesson-pack` | Classroom worksheet with lettered waypoints and bearings | `200` |
@@ -364,6 +366,18 @@ Without a find, `finds` is empty and `nearest` names the closest city prepared
 for that sport (`name`, `away_km`), or is `null`. An unknown place or an area
 with too many streets returns `422`. Unavailable street data, a search that ran
 out of time without a find, or a queue longer than 20 seconds returns `503`.
+A prepared find also has `page`, the path of its public page.
+
+### `GET /drawings`, `GET /rajzok`
+
+HTML pages without JavaScript, in English and Hungarian: all prepared cities,
+one city (`/drawings/szeged`) and one drawing
+(`/drawings/szeged/heart-8-5-km`). A drawing's button opens the planner with
+the same shared-find parameters that the planner's own links use, so the route
+is still generated and checked there. `/drawings/{city}/{drawing}.png` is the
+1200×630 picture that chats and social networks show. Names come from the
+stored finds; an address whose drawing was removed answers `404` with
+`noindex` and the drawings that are ready.
 
 ### `POST /night-readiness`
 

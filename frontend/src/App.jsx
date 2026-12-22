@@ -29,6 +29,7 @@ import WaitingSketchGame from "./WaitingSketchGame.jsx";
 import WaitingRunnerGame from "./WaitingRunnerGame.jsx";
 import { shuffled } from "./inspiration.js";
 import { distanceMetres } from "./routeWalkthrough.js";
+import { clearGuide, readGuide, roundMetres } from "./routeGuide.js";
 import {
   EMPTY_ROUTE_PREFERENCES,
   buildRouteSetupPayload,
@@ -36,6 +37,7 @@ import {
 
 const RouteMap = lazy(() => import("./RouteMap.jsx"));
 const RouteWalkthrough = lazy(() => import("./RouteWalkthrough.jsx"));
+const RouteGuide = lazy(() => import("./RouteGuide.jsx"));
 const ShapePlacementMap = lazy(() => import("./ShapePlacementMap.jsx"));
 const GALLERY_REMOVAL_STORAGE_KEY = "gps-art-gallery-removal-tokens-v1";
 const FEATURED_GALLERY_STORAGE_KEY = "gps-art-featured-gallery-id-v1";
@@ -3283,7 +3285,7 @@ function GallerySection({ refreshKey = 0, publishedAsset = null, campaignSlug = 
   );
 }
 
-function ResultPanel({ result, onDownload, onGalleryPublished, onEditRequest, focusRef, campaignSlug = null, active = true, planningMode = "personal", onOpenCampaignBuilder }) {
+function ResultPanel({ result, onDownload, onFollow, onGalleryPublished, onEditRequest, focusRef, campaignSlug = null, active = true, planningMode = "personal", onOpenCampaignBuilder }) {
   const candidates = result.candidates ?? [];
   const [selectedCandidateId, setSelectedCandidateId] = useState(
     candidates[0]?.id ?? "best",
@@ -4464,7 +4466,31 @@ function ResultPanel({ result, onDownload, onGalleryPublished, onEditRequest, fo
                   Download TCX
                 </button>
               )}
+              {exportReady && (activeRoute.points_preview ?? []).length > 1 && (
+                <button
+                  type="button"
+                  className="button button--secondary"
+                  onClick={(event) => {
+                    // Safari does not focus a clicked button, so closing would lose the place.
+                    event.currentTarget.focus({ preventScroll: true });
+                    onFollow({
+                      points: activeRoute.points_preview,
+                      name: shapeName,
+                      sport: result.intent?.sport === "bike" ? "bike" : "run",
+                      progress: null,
+                    });
+                  }}
+                  disabled={exportBlockedByPendingEdits}
+                >
+                  Follow on this phone
+                </button>
+              )}
             </div>
+            {exportReady && (
+              <p className="follow-hint">
+                No GPS watch? Your phone can show and say every turn along the line.
+              </p>
+            )}
             {roadRouted && (
               <details className="after-route-actions">
                 <summary>More ways to use this route</summary>
@@ -4712,6 +4738,8 @@ export default function App() {
       () => setStreetCatalog({ anywhere: false, cities: [], featured: [] }),
     );
   }, []);
+  const [following, setFollowing] = useState(null);
+  const [unfinishedGuide, setUnfinishedGuide] = useState(() => readGuide());
   const [appView, setAppView] = useState(() =>
     typeof window !== "undefined" && window.location.hash === "#gallery" ? "gallery" : "planner",
   );
@@ -5450,6 +5478,18 @@ export default function App() {
       )}
 
       <main>
+        {unfinishedGuide && !following && (
+          <section className="unfinished-guide" aria-label="Unfinished drawing">
+            <p>
+              <strong>Unfinished drawing: {unfinishedGuide.name}</strong>
+              {" "}You had done {roundMetres(unfinishedGuide.progress ?? 0)} when you stopped.
+            </p>
+            <div>
+              <button type="button" className="button button--primary" onClick={() => setFollowing(unfinishedGuide)}>Continue</button>
+              <button type="button" className="button button--quiet" onClick={() => { clearGuide(); setUnfinishedGuide(null); }}>Discard</button>
+            </div>
+          </section>
+        )}
         <fieldset className="planning-mode">
           <legend>Planning mode</legend>
           <div>
@@ -6374,6 +6414,7 @@ export default function App() {
               result={result}
               active={appView === "planner" && plannerStep === "result"}
               onDownload={handleDownload}
+              onFollow={setFollowing}
               onGalleryPublished={(asset) => {
                 setLastPublishedGalleryAsset(asset);
                 setGalleryRefreshKey((current) => current + 1);
@@ -6395,8 +6436,16 @@ export default function App() {
       </main>
 
       <footer>
-        <p>© Paceasso</p>
+        <p>© Paceasso · <a href="/drawings">Ready drawings by city</a> · <a href="/rajzok" hrefLang="hu" lang="hu">Kész rajzok magyarul</a></p>
       </footer>
+      {following && (
+        <Suspense fallback={null}>
+          <RouteGuide
+            guide={following}
+            onClose={() => { setFollowing(null); setUnfinishedGuide(readGuide()); }}
+          />
+        </Suspense>
+      )}
       <div className="sr-only" aria-live="polite">
         {downloadNotice}
       </div>

@@ -207,10 +207,19 @@ latency results do not predict complete production response times.
 Without an idea, choose **Find one in my streets**. Prepared cities open at once
 with drawings that their streets already hold: each was routed on connected
 streets, passed every quality check and was recognised from its line alone.
-Creating one routes and checks it again, and each can be shared as a link. With
+Creating one routes and checks it again, and each has a public page in English
+(`/drawings`) and Hungarian (`/rajzok`) that can be shared with a picture. With
 `SHAPE_GRAPH_ENABLED=true` any other place can be searched live. See the
 [measurements and limits](docs/reports/2026-12-22-street-finds.md). To prepare
 more cities, run `scripts/build_street_finds.py` on a workstation.
+
+## Follow the route on a phone
+
+**Follow on this phone**, next to the download buttons, shows the position on
+the line, names and says the next turn, and warns when you leave the line. It
+needs an open page and a lit screen, does not record the activity, and keeps
+its progress for a day if the page closes. See the
+[measurements and limits](docs/reports/2026-12-22-city-pages-and-guidance.md).
 
 ## GPS Art Intelligence
 
