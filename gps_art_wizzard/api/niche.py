@@ -514,6 +514,12 @@ def _nearest_city(center: geo.LatLon, sport: str) -> dict | None:
     return {"name": closest[0], "away_km": round(closest[1])} if closest else None
 
 
+def prepared_outline(find: dict) -> list[list[float]]:
+    placement = find["placement"]
+    middle = (placement["center_lat"], placement["center_lon"])
+    return _find_outline(find["shape"], middle, placement["scale_m"], placement["rotation_deg"])
+
+
 def _prepared_find(find: dict, center: geo.LatLon | None = None) -> dict:
     placement = find["placement"]
     middle = (placement["center_lat"], placement["center_lon"])
@@ -522,7 +528,7 @@ def _prepared_find(find: dict, center: geo.LatLon | None = None) -> dict:
         "label": find["shape"].replace("_", " ").title(),
         "strong": True,
         "away_km": round(geo.haversine(*center, *middle) / 1000, 1) if center else None,
-        "outline": _find_outline(find["shape"], middle, placement["scale_m"], placement["rotation_deg"]),
+        "outline": prepared_outline(find),
     }
 
 

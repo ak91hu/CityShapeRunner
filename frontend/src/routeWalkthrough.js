@@ -7,7 +7,7 @@ export function distanceMetres([lat1, lon1], [lat2, lon2]) {
   return 6371000 * 2 * Math.atan2(Math.sqrt(arc), Math.sqrt(1 - arc));
 }
 
-function bearingDegrees(from, to) {
+export function bearingDegrees(from, to) {
   const radians = Math.PI / 180;
   const lat1 = from[0] * radians;
   const lat2 = to[0] * radians;

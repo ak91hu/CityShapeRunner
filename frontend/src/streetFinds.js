@@ -107,7 +107,7 @@ export function parseFindLink(search) {
   };
 }
 
-const DIRECTIONS = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"];
+export const DIRECTIONS = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"];
 
 /** Where a drawing lies from the searched point, e.g. "3.2 km south-east". */
 export function whereFrom([lat, lon], placement, awayKm) {

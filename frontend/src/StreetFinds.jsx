@@ -184,7 +184,10 @@ export default function StreetFinds({
   }
 
   async function copyLink(item, key) {
-    const link = buildFindLink(toFind(item), window.location.href);
+    // A prepared drawing has its own page, which chats show with a picture.
+    const link = item.page
+      ? new URL(item.page, window.location.href).href
+      : buildFindLink(toFind(item), window.location.href);
     try {
       await navigator.clipboard.writeText(link);
       setLinkNotice({ key, text: "Link copied. It shows where this drawing is.", link: "" });

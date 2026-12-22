@@ -14,18 +14,16 @@ test("the initial HTML is useful to crawlers and survives a JavaScript failure",
   expect(html).toContain("Multiple routed candidate comparison");
 });
 
-test("robots and sitemap expose the public landing page", async ({ request }) => {
-  const [robotsResponse, sitemapResponse] = await Promise.all([
-    request.get("/robots.txt"),
-    request.get("/sitemap.xml"),
-  ]);
-
+test("robots and the initial HTML lead to the server's drawing pages", async ({ request }) => {
+  const robotsResponse = await request.get("/robots.txt");
   expect(robotsResponse.ok()).toBe(true);
-  expect(await robotsResponse.text()).toContain("Sitemap:");
-  expect(sitemapResponse.ok()).toBe(true);
-  expect(await sitemapResponse.text()).toContain(
-    "https://paceasso.site/",
-  );
+  expect(await robotsResponse.text()).toContain("Sitemap: https://paceasso.site/sitemap.xml");
+
+  const html = await (await request.get("/")).text();
+  expect(html).toContain('href="/drawings"');
+  expect(html).toContain('href="/rajzok"');
+  const image = html.match(/property="og:image" content="https:\/\/paceasso\.site([^"]+)"/)[1];
+  expect((await request.get(image)).headers()["content-type"]).toBe("image/png");
 });
 
 test("the hydrated planner leads with a short, explicit creation path", async ({ page }) => {

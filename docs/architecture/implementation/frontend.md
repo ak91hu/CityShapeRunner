@@ -46,6 +46,7 @@ The `App` component owns request-level concerns:
 | `prompt`, `promptError`, validation attempt | Route idea and accessible validation/focus recovery |
 | suggestion city/sport/distance + errors | Structured suggestion workflow |
 | `ideaSource`, `streetCatalog`, `streetSearch`, `sharedFind` | Street search (`StreetFinds.jsx`), hidden when `GET /street-finds` offers neither prepared cities nor live search; three featured drawings also appear below the request form; and a drawing restored from a shared link |
+| `following`, `unfinishedGuide` | Live guidance (`RouteGuide.jsx`, logic in `routeGuide.js`) and a guide interrupted within the last day, kept in `localStorage` |
 | image URL/city/sport/distance + errors | Reference-image workflow |
 | `loading`, `loadingKind` | One active route/image request and matching wait copy |
 | `result`, `error` | Mutually replaced terminal request state |

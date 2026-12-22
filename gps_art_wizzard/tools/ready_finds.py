@@ -20,9 +20,16 @@ _DISTANCE_TOLERANCE = 0.3
 _FEATURED = 6
 
 
-@lru_cache(maxsize=4)
-def _city(path: Path) -> dict:
-    return json.loads(path.read_text(encoding="utf-8"))
+def _load(path: Path) -> dict:
+    """One city's file, with the address of the public page of every find."""
+    data = json.loads(path.read_text(encoding="utf-8"))
+    for find in data["finds"]:
+        name = f"{find['shape'].replace('_', '-')}-{str(find['distance_km']).replace('.', '-')}-km"
+        find["page"] = f"/drawings/{path.stem}/{name}{'-bike' if find['sport'] == 'bike' else ''}"
+    return data
+
+
+_city = lru_cache(maxsize=4)(_load)
 
 
 @lru_cache(maxsize=1)
@@ -31,7 +38,7 @@ def _index() -> tuple[tuple[tuple[str, geo.LatLon, list[str], Path], ...], tuple
     cities: list[tuple[str, geo.LatLon, list[str], Path]] = []
     best: list[dict] = []
     for path in sorted(_STORE.glob("*.json")):
-        data = json.loads(path.read_text(encoding="utf-8"))
+        data = _load(path)
         cities.append((data["city"], tuple(data["center"]), [find["sport"] for find in data["finds"]], path))
         best.extend({**find, "city": data["city"]} for find in data["finds"][:6])
     featured: list[dict] = []
@@ -45,6 +52,15 @@ def _index() -> tuple[tuple[tuple[str, geo.LatLon, list[str], Path], ...], tuple
 
 def cities() -> list[dict]:
     return [{"name": name, "finds": len(sports)} for name, _, sports, _ in _index()[0]]
+
+
+def slugs() -> dict[str, tuple[str, int]]:
+    """The page name of every prepared city, with its name and number of finds."""
+    return {path.stem: (name, len(sports)) for name, _, sports, path in _index()[0]}
+
+
+def city(slug: str) -> dict | None:
+    return next((_city(path) for _, _, _, path in _index()[0] if path.stem == slug), None)
 
 
 def featured() -> list[dict]:

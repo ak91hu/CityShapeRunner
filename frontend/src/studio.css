@@ -479,3 +479,28 @@ textarea:focus, input:focus, select:focus {
   .find-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.25rem), 1fr)); gap: 0.5rem; }
   .find-card { padding: 0.55rem; }
 }
+
+/* Guidance along a route, read at arm's length while moving. */
+.follow-hint { margin: 0.5rem 0 0; color: var(--ink-soft); font-size: 0.8125rem; line-height: 1.5; }
+.unfinished-guide { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; margin: 1rem 0; padding: 1rem; border: 1px solid var(--brand); border-radius: var(--radius-sm); background: var(--brand-soft); }
+.unfinished-guide p { margin: 0; }
+.unfinished-guide div { display: flex; gap: 0.5rem; }
+.guide { width: 100vw; max-width: none; height: 100vh; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; box-sizing: border-box; background: var(--canvas); color: var(--ink); }
+.guide[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.guide-step { padding: 1rem 1.1rem; background: var(--brand-dark); color: #fff; }
+.guide-step--off { background: var(--accent-dark); }
+.guide-step h2 { margin: 0; color: inherit; font-size: clamp(1.5rem, 7vw, 2.4rem); line-height: 1.15; }
+.guide-step h2:focus { outline: none; }
+.guide-step p { margin: 0.25rem 0 0; }
+.guide-detail { font-size: 1.25rem; font-weight: 650; }
+.guide .walkthrough-scene, .guide .walkthrough-map { height: 100%; }
+.guide .walkthrough-map { border: 0; border-radius: 0; }
+.guide-map-loading { display: grid; place-items: center; }
+.guide-intro { overflow-y: auto; padding: 1rem 1.1rem; font-size: 1.05rem; line-height: 1.6; }
+.guide-intro ol { margin: 0 0 1rem; padding-left: 1.3rem; }
+.guide-intro li + li { margin-top: 0.6rem; }
+.guide-bar { padding: 0.75rem 1.1rem calc(0.75rem + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--surface); }
+.guide-bar progress { width: 100%; height: 0.6rem; accent-color: var(--brand); }
+.guide-bar p { margin: 0.2rem 0 0.6rem; color: var(--ink-soft); font-size: 0.875rem; }
+.guide-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.guide-actions .button { display: inline-flex; align-items: center; justify-content: center; flex: 1 1 auto; min-height: 3rem; font-size: 0.95rem; }
