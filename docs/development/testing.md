@@ -70,7 +70,8 @@ npm run test:e2e -- --list
 npm run test:cross-browser -- --list
 ```
 
-The production gate requires both complete browser legs. `npm run check` first
+The production gate requires all four browser legs; CI splits
+`test:cross-browser` into one leg per project with `-- --project=<name>`. `npm run check` first
 runs frontend unit tests and stops before the production build if they fail.
 
 These tests are deterministic functional UI tests, not live-service smoke tests.
