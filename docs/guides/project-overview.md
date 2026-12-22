@@ -41,7 +41,7 @@ For a city-based suggestion, enter:
 context to choose a template, placement, and orientation likely to fit the
 street network.
 
-The choice is computed from the full 145-template registry rather than a fixed
+The choice is computed from the full 164-template registry rather than a fixed
 city-to-symbol table. Shape continuity, turns, directional order, proportions,
 and detail are scored against city grid/connectivity, barriers, terrain,
 activity, and requested distance. Up to three diverse continuous templates are
@@ -62,7 +62,7 @@ are documented in [Lake Balaton city coverage](balaton-city-coverage.md).
 The planner shows six shuffled ideas from the catalog. “Show different ideas”
 refreshes them without replacing the prompt or moving keyboard focus. It keeps the full searchable
 158-option catalog behind “More shapes, letters, and numbers” so the prompt
-remains the primary control. The catalog combines 145 deterministic route
+remains the primary control. The catalog combines 164 deterministic route
 templates with 13 built-in vector-font presets:
 
 | Group | Ideas |
@@ -160,7 +160,7 @@ the [August 2026 algorithm audit](../reports/gps-art-algorithm-audit-2026-08.md)
 |-------|----------------|
 | **IntentAgent** | Parse the natural-language prompt into a structured intent (shape, city, sport, distance, text, suggest). Known template/text requests take a deterministic no-network fast path. |
 | **PlanningAgent** | Resolve supported cities from the local route database, study curated geography, and commit street-grid rotation, safe offsets, and a distinct city/activity suggestion. |
-| **ShapeAgent** | Turn the intent into a 2D polyline — 145 templates, a complete A–Z/0–9 vector font, short text outlines, or two schema-bounded LLM alternatives with catalog-guided structure and executable validation. |
+| **ShapeAgent** | Turn the intent into a 2D polyline — 164 templates, a complete A–Z/0–9 vector font, short text outlines, or two schema-bounded LLM alternatives with catalog-guided structure and executable validation. |
 | **PlacementAgent** | Project the design at the target distance using sport- and shape-specific road-detour priors learned from measured ORS results. |
 | **PreflightAgent** | Screen up to 180 established placements plus 90 creative alternatives, using street-turn evidence when enabled. Batch-snap 18-point guides and retain seven established finalists plus up to two creative alternatives for bounded full routing. |
 | **SnapAgent** | Route the drawing over the OpenRouteService street graph. Error-aware retries widen the radius only for missing-road errors and remove or simplify the exact unconnectable via-point for graph-connectivity errors. |

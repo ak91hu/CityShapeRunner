@@ -1147,6 +1147,11 @@ def geocode(city: str) -> GeoResult:
     return _default(city)
 
 
+def around_point(name: str, lat: float, lon: float) -> GeoResult:
+    """Label a position the user already chose, without looking it up."""
+    return GeoResult(name, lat, lon, _route_search_bbox(lat, lon, None))
+
+
 def geocode_point(query: str) -> GeoResult | None:
     """Resolve an optional route start without silently substituting a city.
 
@@ -1159,8 +1164,10 @@ def geocode_point(query: str) -> GeoResult | None:
     cleaned = " ".join(query.split()).strip()
     if not cleaned:
         return None
+    # Only a bare city name may use its stored centre. "Hősök tere, Budapest"
+    # contains one too, but means the square.
     known = _known_default(cleaned)
-    if known is not None:
+    if known is not None and known.name.casefold() == cleaned.casefold():
         return known
     if os.getenv("GEOCODE_OFFLINE"):
         return None

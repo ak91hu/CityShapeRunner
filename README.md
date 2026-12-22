@@ -202,6 +202,16 @@ marks budget-limited searches incomplete. To isolate scheduling without any
 provider call, run `python scripts/benchmark_search_scheduling.py`; its synthetic
 latency results do not predict complete production response times.
 
+## Find a drawing in your streets
+
+Without an idea, choose **Find one in my streets**. Prepared cities open at once
+with drawings that their streets already hold: each was routed on connected
+streets, passed every quality check and was recognised from its line alone.
+Creating one routes and checks it again, and each can be shared as a link. With
+`SHAPE_GRAPH_ENABLED=true` any other place can be searched live. See the
+[measurements and limits](docs/reports/2026-12-22-street-finds.md). To prepare
+more cities, run `scripts/build_street_finds.py` on a workstation.
+
 ## GPS Art Intelligence
 
 The result view now turns route generation into a repeatable local craft. Street
@@ -360,7 +370,7 @@ when their detail needs more road-network resolution. They are starting points,
 not guarantees: the result still depends on local connectivity, access rules,
 and route-provider coverage. Cat, dog, bird, and bat now have separate
 route-readable outlines and distinct catalog markers. A rotation-, scale-,
-start-, and direction-independent audit checks every pair in the 145-template
+start-, and direction-independent audit checks every pair in the 164-template
 registry; see the [shape-template research and uniqueness guard](docs/skills/shape-template-uniqueness.md).
 
 The structured city picker follows the [KSH 2025 list of Hungary's 50 largest

@@ -158,6 +158,9 @@ class MapPlacement:
     scale_m: float
     rotation_deg: float
     search_radius_m: float = 900.0
+    # Streets a previous search already matched to this exact footprint. They
+    # only steer Directions, whose geometry is measured like any other route.
+    street_guides: list[LatLon] | None = None
 
 
 @dataclass

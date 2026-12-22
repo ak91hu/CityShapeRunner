@@ -47,6 +47,7 @@ the ignored `test-results/` folder.
 
 [Development and Ponytail workflow](development/workflow.md) ·
 [UI design](design/ui-design.md) ·
+[Street finds](reports/2026-12-22-street-finds.md) ·
 [OpenCode model selection](reports/2026-11-02-opencode-model-selection.md) ·
 [Generation latency](reports/2026-11-02-generation-latency.md) ·
 [Routing availability investigation](reports/2026-10-27-routing-availability.md) ·

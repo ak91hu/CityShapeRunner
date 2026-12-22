@@ -73,7 +73,7 @@ Do not increase `ORS_SNAP_RADIUS_M` merely to make a failing route succeed. A la
 | Variable | Default | Description |
 | --- | --- | --- |
 | `NOMINATIM_BASE_URL` | `https://nominatim.openstreetmap.org` | Nominatim endpoint |
-| `NOMINATIM_EMAIL` | empty | Contact email sent for responsible public-service usage |
+| `NOMINATIM_EMAIL` | empty | Contact email sent for responsible public-service usage. Template addresses such as `you@example.com` are ignored, because Nominatim rejects them with HTTP 403 |
 | `GEOCODE_OFFLINE` | unset | Any non-empty value enables deterministic/offline geocoding behavior used by automated tests |
 
 `GEOCODE_OFFLINE` is a test/development switch, not a production substitute for resolving arbitrary addresses and cities.

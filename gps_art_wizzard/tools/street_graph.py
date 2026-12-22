@@ -16,6 +16,7 @@ import time
 from collections import OrderedDict
 from dataclasses import dataclass, field
 from pathlib import Path
+from weakref import WeakValueDictionary
 
 import numpy as np
 
@@ -245,8 +246,16 @@ def build_graph(elements: list[dict], sport: str = "run", preferences: RoutePref
     return graph
 
 
-_CACHE: OrderedDict[tuple, tuple[float, StreetGraph | None]] = OrderedDict()
+class AreaTooLarge(Exception):
+    """The streets were found, but there are too many for one graph."""
+
+
+_CACHE: OrderedDict[tuple, tuple[float, StreetGraph | None | AreaTooLarge]] = OrderedDict()
 _CACHE_LOCK = threading.Lock()
+# Entries disappear with their last waiting request.
+_REGION_LOCKS: WeakValueDictionary[tuple, threading.Lock] = WeakValueDictionary()
+# Building is the memory peak, so only one graph is built at a time.
+_BUILD_LOCK = threading.Lock()
 
 
 def clear_graph_cache():
@@ -277,36 +286,99 @@ def graph_for_state(state: WorkflowState) -> StreetGraph | None:
                 math.ceil(bbox[2] * 50) / 50, math.ceil(bbox[3] * 50) / 50)
         if osm_data.bbox_span_km(bbox) > 25:
             return None
-    prefs = state.route_preferences
+    try:
+        return graph_for_area(bbox, state.intent.sport, state.route_preferences)
+    except AreaTooLarge:
+        return None
+
+
+# Pavements, car-park aisles and driveways dominate the download and add only
+# jitter to a drawing that already follows the street beside them. Steps and
+# crossings stay: they are often the only way under a railway or main road.
+_DRAWING_STREETS = (
+    '["highway"!~"^(service|corridor|platform|construction|proposed|motorway|motorway_link|trunk|trunk_link|raceway)$"]'
+    '["footway"!="sidewalk"]'
+)
+
+
+def _with_side_paths(elements: list[dict]) -> list[dict]:
+    """Let a road stand in for the mandatory pavement left out beside it."""
+    result = []
+    for item in elements:
+        tags = item.get("tags", {})
+        if item.get("type") == "way" and "use_sidepath" in (tags.get("foot"), tags.get("bicycle")):
+            item = {**item, "tags": {
+                key: "yes" if key in {"foot", "bicycle"} and value == "use_sidepath" else value
+                for key, value in tags.items()
+            }}
+        result.append(item)
+    return result
+
+
+def download_streets(
+    bbox: tuple[float, float, float, float], *, drawing_streets_only: bool = False,
+) -> list[dict]:
+    """Every street, node and turn restriction in one box."""
+    streets = _DRAWING_STREETS if drawing_streets_only else ""
+    query = f'[out:json][timeout:12];way["highway"]{streets}{osm_data._bbox_clause(bbox)}->.roads;( .roads;node(w.roads);rel(bw.roads)["type"="restriction"];);out body;'
+    record_routing_request("graph_overpass")
+    elements = osm_data.street_network_query(query, cache_key="shape-graph:" + streets + str(bbox))
+    return _with_side_paths(elements) if drawing_streets_only else elements
+
+
+def graph_for_area(
+    bbox: tuple[float, float, float, float], sport: str, prefs: RoutePreferences,
+    *, drawing_streets_only: bool = False,
+) -> StreetGraph | None:
+    """Download, build and cache one area's graph; ``None`` when unavailable.
+
+    Raises ``AreaTooLarge`` when waiting would not help.
+    """
+    snapshot = get_settings().routing.shape_graph_snapshot
     file_revision = Path(snapshot).stat().st_mtime_ns if snapshot and Path(snapshot).is_file() else None
-    key = (snapshot, file_revision, None if snapshot else bbox, state.intent.sport, prefs.avoid_steps, prefs.avoid_fords)
-    # One download/build per region at a time, including concurrent generation
-    # workers. Failed fetches have a short negative cache to prevent fan-out.
+    key = (snapshot, file_revision, None if snapshot else (bbox, drawing_streets_only), sport, prefs.avoid_steps, prefs.avoid_fords)
     with _CACHE_LOCK:
-        found = _CACHE.get(key)
-        if found and found[0] > time.monotonic():
-            _CACHE.move_to_end(key)
-            return found[1]
-        graph = None
+        region = _REGION_LOCKS.get(key)
+        if region is None:
+            region = _REGION_LOCKS[key] = threading.Lock()
+    # One download per region at a time, including concurrent generation workers.
+    # Other regions, cached ones above all, must not wait for a slow map server.
+    # Failed fetches have a short negative cache to prevent fan-out.
+    with region:
+        with _CACHE_LOCK:
+            found = _CACHE.get(key)
+            if found and found[0] > time.monotonic():
+                _CACHE.move_to_end(key)
+                return _usable(found[1])
+        graph: StreetGraph | None | AreaTooLarge = None
         try:
             if snapshot:
                 payload = json.loads(Path(snapshot).read_text(encoding="utf-8"))
                 elements = payload["elements"]
             else:
-                clause = osm_data._bbox_clause(bbox)
-                query = f'[out:json][timeout:12];way["highway"]{clause}->.roads;( .roads;node(w.roads);rel(bw.roads)["type"="restriction"];);out body;'
-                record_routing_request("graph_overpass")
-                elements = osm_data.overpass_query(query, cache_key="shape-graph:" + str(bbox))
-            if isinstance(elements, list) and len(elements) <= 80000:
-                graph = build_graph(elements, state.intent.sport, prefs)
+                elements = download_streets(bbox, drawing_streets_only=drawing_streets_only)
+            if isinstance(elements, list) and len(elements) > 80000:
+                graph = AreaTooLarge()
+            elif isinstance(elements, list):
+                with _BUILD_LOCK:
+                    graph = build_graph(elements, sport, prefs)
                 if not graph.nodes:
                     graph = None
         except (OSError, ValueError, TypeError, KeyError, osm_data.OsmUnavailable):
             graph = None
-        _CACHE[key] = (time.monotonic() + (3600 if graph else 60), graph)
-        while len(_CACHE) > 6 or sum(len(entry.nodes) for _, entry in _CACHE.values() if entry) > 100000:
-            _CACHE.popitem(last=False)
-        return graph
+        with _CACHE_LOCK:
+            _CACHE[key] = (time.monotonic() + (60 if graph is None else 3600), graph)
+            while len(_CACHE) > 6 or sum(
+                len(entry.nodes) for _, entry in _CACHE.values() if isinstance(entry, StreetGraph)
+            ) > 100000:
+                _CACHE.popitem(last=False)
+        return _usable(graph)
+
+
+def _usable(graph: StreetGraph | None | AreaTooLarge) -> StreetGraph | None:
+    if isinstance(graph, AreaTooLarge):
+        raise AreaTooLarge("this area has more streets than one search can hold")
+    return graph
 
 
 @dataclass

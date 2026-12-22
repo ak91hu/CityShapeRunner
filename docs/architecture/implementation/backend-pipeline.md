@@ -167,6 +167,10 @@ repository defaults; the [production profile](../../operations/deployment.md)
 uses 90 established placements and four established finalists, with graph
 proposals disabled on the 256 MB service. Deadlines can stop optional work early.
 
+When `map_placement` carries `street_guides` from a street search, those streets
+are routed before preflight. A route that passes every gate skips the broad
+search; otherwise the search runs and the better measured route is kept.
+
 !!! note "What preflight proves"
 
     A successful nearest-edge match proves that guide points are near routable edges. It does not prove that consecutive points belong to one connected path. Full Directions routing remains the connectivity authority.
