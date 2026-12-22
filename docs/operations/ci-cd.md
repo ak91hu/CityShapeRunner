@@ -37,7 +37,7 @@ Dependabot checks the pinned GitHub Actions references weekly using
 | `backend-quality` | Editable `.[dev,all]` install, Ruff, mypy | 15 min |
 | `backend-tests` | Complete offline pytest suite and JUnit artifact | 20 min |
 | `frontend-build` | Lockfile-only install, then `npm run check`: frontend unit tests and optimized Vite build | 15 min |
-| `ui-tests` | Required matrix: desktop/mobile Chromium, desktop Firefox, desktop/iPhone WebKit; Playwright diagnostics uploaded | 30 min per matrix leg |
+| `ui-tests` | Required matrix of four parallel legs: desktop/mobile Chromium, desktop Firefox, desktop WebKit, iPhone WebKit; Playwright diagnostics uploaded | 30 min per matrix leg |
 | `docs` | `mkdocs build --strict`; prepares the Pages artifact on `master` pushes | 15 min |
 | `container` | Builds the root production Dockerfile, starts it as the non-root runtime user, verifies `/health` and the compiled SPA | 25 min |
 | `quality-gate` | Fails unless every job above finished with `success` | 5 min |
@@ -53,7 +53,9 @@ flowchart LR
     Change --> BT[Backend tests]
     Change --> FB[Frontend units + build]
     Change --> UI1[Chromium desktop + mobile]
-    Change --> UI2[Firefox + WebKit]
+    Change --> UI2[Firefox desktop]
+    Change --> UI3[WebKit desktop]
+    Change --> UI4[WebKit iPhone]
     Change --> Docs[MkDocs strict build]
     BQ --> Image[Container build + smoke]
     BT --> Image
@@ -63,6 +65,8 @@ flowchart LR
     FB --> Gate
     UI1 --> Gate
     UI2 --> Gate
+    UI3 --> Gate
+    UI4 --> Gate
     Docs --> Gate
     Image --> Gate
     Gate -->|PR or branch| Stop[Validation complete]
@@ -73,7 +77,7 @@ flowchart LR
 
     classDef pass fill:#e7f2ed,stroke:#08705d,color:#153d35,stroke-width:2px;
     classDef decision fill:#fff0eb,stroke:#d95d39,color:#5c2a1c,stroke-width:2px;
-    class Change,BQ,BT,FB,UI1,UI2,Docs,Image,NF,Rollout,Health,Pages,Stop pass;
+    class Change,BQ,BT,FB,UI1,UI2,UI3,UI4,Docs,Image,NF,Rollout,Health,Pages,Stop pass;
     class Gate decision;
 ```
 

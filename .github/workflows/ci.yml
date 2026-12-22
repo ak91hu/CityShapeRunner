@@ -129,10 +129,18 @@ jobs:
             browsers: chromium
             command: test:e2e
             artifact: chromium
-          - label: Firefox and WebKit
-            browsers: firefox webkit
-            command: test:cross-browser
-            artifact: firefox-webkit
+          - label: Firefox desktop
+            browsers: firefox
+            command: test:cross-browser -- --project=firefox
+            artifact: firefox
+          - label: WebKit desktop
+            browsers: webkit
+            command: test:cross-browser -- --project=webkit
+            artifact: webkit
+          - label: WebKit iPhone
+            browsers: webkit
+            command: test:cross-browser -- --project=mobile-webkit
+            artifact: mobile-webkit
     defaults:
       run:
         working-directory: frontend
