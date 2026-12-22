@@ -433,3 +433,49 @@ textarea:focus, input:focus, select:focus {
 .candidate-location { display: block; font-size: 0.8rem; line-height: 1.5; }
 .candidate-choice-help, .candidate-selection { font-size: 0.85rem; line-height: 1.5; }
 .candidate-selection { margin: 0.5rem 0; font-weight: 600; }
+
+/* Two ways into the planner: bring an idea, or let the streets suggest one. */
+.idea-source { display: grid; grid-template-columns: 1fr 1fr; gap: 0.25rem; margin: 0 0 1.1rem; padding: 0.25rem; border: 1px solid var(--line); border-radius: 0.8rem; background: var(--surface-tint); }
+.idea-source label { position: relative; cursor: pointer; }
+.idea-source input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.idea-source span { display: grid; place-items: center; min-height: 2.75rem; padding: 0.35rem 0.6rem; border-radius: 0.55rem; color: var(--ink-soft); font-size: 0.875rem; font-weight: 650; text-align: center; }
+.idea-source input:checked + span { background: var(--surface-raised); color: var(--brand-dark); box-shadow: inset 0 -2px var(--brand); }
+.idea-source input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.find-form { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+.find-form[hidden] { display: none; }
+.find-place, .find-actions { grid-column: 1 / -1; }
+.find-place-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.5rem; }
+.find-cities { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin-top: 0.5rem; color: var(--ink-soft); font-size: 0.8125rem; }
+.find-cities button { min-height: 2.5rem; padding: 0.25rem 0.75rem; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.find-cities button:hover { background: var(--surface-tint); }
+.find-cities button[aria-pressed="true"] { border-color: var(--brand); background: var(--brand-soft); color: var(--brand-dark); font-weight: 650; }
+.find-cities .find-more-cities { border-style: dashed; }
+.find-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.find-more { width: 100%; }
+.find-status { min-height: 1.5rem; margin: 0.75rem 0; color: var(--ink-soft); font-size: 0.8125rem; line-height: 1.5; }
+.find-shared { margin-bottom: 1.25rem; padding: 1rem; border: 1px solid var(--brand); border-radius: var(--radius-sm); background: var(--brand-soft); }
+.find-shared h3, .find-shared p { margin: 0 0 0.6rem; }
+.find-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 11.5rem), 1fr)); gap: 0.75rem; margin: 1rem 0; padding: 0; list-style: none; }
+.find-card { display: grid; grid-template-rows: auto auto 1fr; gap: 0.45rem; padding: 0.75rem; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-raised); }
+.find-card h4, .find-card p { margin: 0; }
+.find-card p { color: var(--ink-soft); font-size: 0.78rem; line-height: 1.5; }
+.find-preview { width: 100%; aspect-ratio: 1; border-radius: 0.45rem; background: var(--surface-tint); }
+.find-preview path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.find-preview-outline { stroke: var(--accent); stroke-width: 7; opacity: 0.22; }
+.find-preview-streets { stroke: var(--brand-dark); stroke-width: 3; }
+.find-card .button { min-height: 2.5rem; padding: 0.4rem 0.6rem; font-size: 0.8125rem; }
+.find-card .button--quiet { border-color: transparent; background: transparent; text-decoration: underline; }
+.ready-drawings { margin: 1.25rem 0; padding: 1rem; border-radius: var(--radius-sm); background: var(--surface-tint); }
+.ready-drawings h3 { margin: 0 0 0.25rem; font-size: 1rem; }
+.ready-drawings ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; margin: 0.75rem 0; padding: 0; list-style: none; }
+.ready-drawings li { display: grid; }
+.ready-drawings li button { display: grid; align-content: start; gap: 0.2rem; padding: 0.5rem; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-raised); color: var(--ink-soft); font: inherit; font-size: 0.78rem; line-height: 1.4; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.ready-drawings li button:hover { border-color: var(--brand); }
+.ready-drawings strong { color: var(--brand-dark); font-size: 0.875rem; }
+.find-link-notice input { width: 100%; margin-top: 0.35rem; }
+@media (max-width: 30rem) {
+  .find-form, .find-place-row { grid-template-columns: minmax(0, 1fr); }
+  .find-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.25rem), 1fr)); gap: 0.5rem; }
+  .find-card { padding: 0.55rem; }
+}

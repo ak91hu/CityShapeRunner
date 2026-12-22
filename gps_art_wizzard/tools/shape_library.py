@@ -18,6 +18,7 @@ from collections.abc import Callable
 from .extended_shape_catalog import AUTHORED_OUTLINES, SHAPE_ALIASES
 from .geo import Path
 from .hungarian_shape_catalog import HUNGARIAN_OUTLINES, HUNGARIAN_SHAPE_ALIASES
+from .silhouette_catalog import SILHOUETTE_ALIASES, SILHOUETTES
 
 ShapeGen = tuple[str, list[Path], bool]  # (name, paths, closed)
 
@@ -1158,6 +1159,8 @@ def _authored_generator(name: str) -> Callable[[], ShapeGen]:
     """Create a stable, inspectable generator for an authored silhouette."""
 
     def generate() -> ShapeGen:
+        if name in SILHOUETTES:
+            return _outline(name, list(SILHOUETTES[name]), 2)
         outline = AUTHORED_OUTLINES.get(name) or HUNGARIAN_OUTLINES[name]
         return _outline(name, list(outline), 3)
 
@@ -1182,6 +1185,7 @@ SHAPES: dict[str, Callable[[], ShapeGen]] = {g()[0]: g for g in [
 ]}
 SHAPES.update({name: _authored_generator(name) for name in AUTHORED_OUTLINES})
 SHAPES.update({name: _authored_generator(name) for name in HUNGARIAN_OUTLINES})
+SHAPES.update({name: _authored_generator(name) for name in SILHOUETTES})
 
 # Friendly keyword -> canonical name lookup (used by IntentAgent fallback).
 KEYWORDS: dict[str, str] = {
@@ -1275,6 +1279,10 @@ for _shape_name in AUTHORED_OUTLINES:
 for _shape_name in HUNGARIAN_OUTLINES:
     KEYWORDS[_shape_name.replace("_", " ")] = _shape_name
     for _alias in HUNGARIAN_SHAPE_ALIASES.get(_shape_name, ()):
+        KEYWORDS[_alias] = _shape_name
+for _shape_name in SILHOUETTES:
+    KEYWORDS[_shape_name.replace("_", " ")] = _shape_name
+    for _alias in SILHOUETTE_ALIASES.get(_shape_name, ()):
         KEYWORDS[_alias] = _shape_name
 
 

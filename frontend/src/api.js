@@ -331,6 +331,21 @@ export function fetchDestinations(options = {}) {
   });
 }
 
+export function fetchStreetFindCities(options = {}) {
+  return request("/street-finds", { ...options, timeoutMs: 15_000 });
+}
+
+export function findStreetDrawings(payload, options = {}) {
+  return request("/street-finds", {
+    ...options,
+    timeoutMs: 120_000,
+    timeoutMessage: "The street search took too long. Try again, or choose a shorter distance.",
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
 export function fetchShapeTemplates(options = {}) {
   return request("/shape-templates", {
     ...options,

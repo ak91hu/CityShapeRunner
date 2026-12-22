@@ -9,12 +9,18 @@ access here so tests and air-gapped runs stay deterministic.
 
 from __future__ import annotations
 
+import gzip
+import hashlib
+import json
 import logging
 import math
 import os
+import tempfile
 import threading
 import time
+import zlib
 from collections import OrderedDict
+from pathlib import Path
 
 import httpx
 
@@ -102,8 +108,19 @@ def clear_osm_cache() -> None:
         _cache.clear()
 
 
-def overpass_query(query: str, *, cache_key: str | None = None) -> list[dict]:
-    """Run one Overpass QL query and return its raw elements."""
+# Statuses a saturated public Overpass instance returns within a second.
+_BUSY_STATUSES = frozenset({429, 502, 503, 504})
+_BUSY_RETRY_WINDOW_S = 12.0
+
+
+def overpass_query(
+    query: str, *, cache_key: str | None = None, busy_retry_delays: tuple[float, ...] = (),
+) -> list[dict]:
+    """Run one Overpass QL query and return its raw elements.
+
+    ``busy_retry_delays`` adds one round per delay, only while an instance
+    reports that it is at capacity. Timeouts are never repeated.
+    """
 
     if cache_key:
         cached = _cache_get(cache_key)
@@ -115,28 +132,85 @@ def overpass_query(query: str, *, cache_key: str | None = None) -> list[dict]:
     fallback = _OVERPASS_FALLBACK_URL.strip()
     if fallback and fallback != _OVERPASS_URL:
         endpoints.append(fallback)
-    for endpoint in endpoints:
-        try:
-            # These bounded QL statements fit comfortably in a URL. GET also
-            # works through proxies that time out Overpass form POST requests.
-            response = httpx.get(
-                endpoint,
-                params={"data": query},
-                headers=_HEADERS,
-                timeout=_TIMEOUT,
-            )
-            response.raise_for_status()
-            payload = response.json()
-            elements = payload.get("elements") if isinstance(payload, dict) else None
-            if not isinstance(elements, list):
-                raise ValueError("Overpass response has no elements list")
-        except (httpx.HTTPError, ValueError) as error:
-            logger.info("Overpass lookup failed at %s: %s", endpoint, type(error).__name__)
-            continue
-        if cache_key:
-            _cache_put(cache_key, elements)
-        return elements
+    started = time.monotonic()
+    for delay in (0.0, *busy_retry_delays):
+        if delay:
+            time.sleep(delay)
+        busy = False
+        for endpoint in endpoints:
+            try:
+                # These bounded QL statements fit comfortably in a URL. GET also
+                # works through proxies that time out Overpass form POST requests.
+                response = httpx.get(
+                    endpoint,
+                    params={"data": query},
+                    headers=_HEADERS,
+                    timeout=_TIMEOUT,
+                )
+                response.raise_for_status()
+                payload = response.json()
+                elements = payload.get("elements") if isinstance(payload, dict) else None
+                if not isinstance(elements, list):
+                    raise ValueError("Overpass response has no elements list")
+                if "runtime error" in str(payload.get("remark", "")):
+                    # A query that hits its limits still answers 200, with
+                    # only the part of the map it had read by then.
+                    raise ValueError("Overpass answer is incomplete")
+            except (httpx.HTTPError, ValueError) as error:
+                if isinstance(error, httpx.HTTPStatusError) and error.response.status_code in _BUSY_STATUSES:
+                    busy = True
+                logger.info("Overpass lookup failed at %s: %s", endpoint, type(error).__name__)
+                continue
+            if cache_key:
+                _cache_put(cache_key, elements)
+            return elements
+        if not busy or time.monotonic() - started > _BUSY_RETRY_WINDOW_S:
+            break
     raise OsmUnavailable("The OpenStreetMap context service is temporarily unavailable.")
+
+
+_STREET_STORE = Path(tempfile.gettempdir()) / "paceasso-streets"
+_STREET_STORE_TTL_S = 7 * 86_400.0
+_STREET_STORE_FILES = 40
+
+
+def street_network_query(query: str, *, cache_key: str) -> list[dict]:
+    """``overpass_query`` for whole street networks, kept on disk for a week.
+
+    These downloads take 10-50 seconds on the public instances and often meet
+    a full queue, while the streets themselves barely change.
+    """
+
+    if offline_mode():
+        return overpass_query(query, cache_key=cache_key)
+    stored = _STREET_STORE / (hashlib.sha256(query.encode()).hexdigest() + ".json.gz")
+    saved = None
+    try:
+        fresh = time.time() - stored.stat().st_mtime < _STREET_STORE_TTL_S
+        saved = json.loads(gzip.decompress(stored.read_bytes()))
+        if fresh and isinstance(saved, list):
+            return saved
+    except (OSError, EOFError, ValueError, zlib.error):
+        pass
+    try:
+        elements = overpass_query(query, cache_key=cache_key, busy_retry_delays=(1.5, 3.0))
+    except OsmUnavailable:
+        if isinstance(saved, list):
+            return saved  # An older street map beats none; Directions still decides.
+        raise
+    if not elements:
+        return elements
+    try:
+        _STREET_STORE.mkdir(parents=True, exist_ok=True)
+        partial = stored.with_suffix(f".{os.getpid()}.{threading.get_ident()}.tmp")
+        partial.write_bytes(gzip.compress(json.dumps(elements).encode(), 5))
+        partial.replace(stored)
+        files = sorted(_STREET_STORE.glob("*.json.gz"), key=lambda path: path.stat().st_mtime)
+        for old in files[:-_STREET_STORE_FILES]:
+            old.unlink(missing_ok=True)
+    except OSError as error:
+        logger.info("Street network could not be stored: %s", type(error).__name__)
+    return elements
 
 
 def _bbox_clause(bbox: tuple[float, float, float, float]) -> str:

@@ -93,6 +93,16 @@ class MapPlacementRequest(BaseModel):
     scale_m: float = Field(..., ge=100, le=50_000)
     rotation_deg: float = Field(default=0.0, ge=-360, le=360)
     search_radius_m: float = Field(default=900.0, ge=100, le=4_000)
+    street_guides: list[tuple[float, float]] | None = Field(default=None, min_length=3, max_length=50)
+
+    @model_validator(mode="after")
+    def guides_belong_to_the_drawing(self) -> MapPlacementRequest:
+        for lat, lon in self.street_guides or ():
+            if not (-85 <= lat <= 85 and -180 <= lon <= 180) or geo.haversine(
+                self.center_lat, self.center_lon, lat, lon,
+            ) > self.scale_m + 1_000:
+                raise ValueError("street guides must lie on the positioned drawing")
+        return self
 
 
 class GenerateRequest(BaseModel):

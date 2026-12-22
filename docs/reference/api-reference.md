@@ -61,6 +61,7 @@ generation sends the same safe explanation in its terminal error event.
 | `POST` | `/art-rescue` | Compare recorded GPX sessions with planned ink | `200` |
 | `POST` | `/recognition-repair` | Re-route from the strongest visual landmarks | `200` |
 | `POST` | `/night-readiness` | Street-lighting and traffic exposure evidence | `200` |
+| `POST` | `/street-finds` | Drawings the local streets already come close to | `200` |
 | `POST` | `/route-landmarks` | Named sights within a corridor of the route | `200` |
 | `POST` | `/accessibility-readiness` | Wheelchair, steps, and surface evidence for a route | `200` |
 | `POST` | `/lesson-pack` | Classroom worksheet with lettered waypoints and bearings | `200` |
@@ -334,6 +335,35 @@ distance, recognition score, readiness, fresh `validation`, `route_verification`
 `route_details`, `below_recommended`, warnings, GPX, optional TCX and a fresh
 `gallery_publish_token` when the gallery is configured. Unconnected
 provider results return `503` without GPS files; degenerate guides return `422`.
+
+### `GET /street-finds`
+
+Returns `cities` with prepared drawings (`name`, number of `finds`), up to six
+`featured` finds from different cities, and `anywhere`: whether this server can
+also search places that were not prepared (`SHAPE_GRAPH_ENABLED`).
+
+### `POST /street-finds`
+
+Accepts exactly one of `place` (at most 180 characters) or `latitude` with
+`longitude`, plus `sport` (`run` or `bike`) and `distance_km` (4–25).
+
+Within 12 km of a prepared city it answers from stored finds (`ready: true`),
+preferring those within 30% of the wanted distance. Each was routed through
+Directions, passed every quality gate and was named from its line alone;
+`seen_as` holds that name. Elsewhere, a server with `SHAPE_GRAPH_ENABLED=true`
+compares the recognisable single-line templates with the OpenStreetMap streets
+within 1.5 km and returns at most nine previews (`ready: false`).
+
+Each find has `shape`, `label`, `likeness`, `strong`, `distance_km`, `away_km`,
+the ideal `outline`, the `street_preview` and a `placement`, but no GPS files.
+Pass `placement` as `map_placement` to `/generate`: its optional `street_guides`
+(3–50 points on the drawing) are routed through Directions first and must pass
+the normal quality gates; otherwise the usual placement search also runs.
+
+Without a find, `finds` is empty and `nearest` names the closest city prepared
+for that sport (`name`, `away_km`), or is `null`. An unknown place or an area
+with too many streets returns `422`. Unavailable street data, a search that ran
+out of time without a find, or a queue longer than 20 seconds returns `503`.
 
 ### `POST /night-readiness`
 

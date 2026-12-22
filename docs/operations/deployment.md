@@ -161,7 +161,10 @@ on a larger instance is separate from using the paid remote API.
 
 The free instance disables the optional in-process OSM street graph and its
 Overpass downloads, which can exhaust 256 MB during generation. ORS remains the
-road-routing authority. Its preflight searches up to 90 placements and keeps
+road-routing authority. Without the graph, `/street-finds` still
+answers from the prepared cities in `gps_art_wizzard/ready_finds/`: with these
+settings the local process peaked at 101 MB. Refresh them on a workstation with
+`scripts/build_street_finds.py`, never on the service. Its preflight searches up to 90 placements and keeps
 four for routing; the run has a 75-second advisory budget, two main refinement
 attempts, and no final shape-polish pass. These bounds reduce long requests on
 the 0.1 vCPU instance without relaxing the ORS road-routing or export rules. A

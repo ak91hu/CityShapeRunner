@@ -30,6 +30,11 @@ class PlanningAgent(BaseAgent):
         # Geocode early so the plan can be map-aware.
         city = state.intent.city or "Budapest"
         geo_result = geocoder.geocode(city)
+        if geo_result.substituted and state.map_placement is not None:
+            # The map position is authoritative; the name is only its label.
+            geo_result = geocoder.around_point(
+                city, state.map_placement.center_lat, state.map_placement.center_lon,
+            )
         if geo_result.substituted:
             state.errors.append(
                 f"geocoding: {city!r} could not be resolved; using {geo_result.name!r}"

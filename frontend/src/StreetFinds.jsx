@@ -1,0 +1,393 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { findStreetDrawings } from "./api.js";
+import {
+  FIND_DISTANCE,
+  buildFindLink,
+  findRequest,
+  previewPaths,
+  shortPlace,
+  validateFindDistance,
+  whereFrom,
+} from "./streetFinds.js";
+
+const FIRST_CARDS = 6;
+const FIRST_CITIES = 8;
+
+function FindPreview({ outline, streets }) {
+  const [outlinePath, streetPath] = useMemo(
+    () => previewPaths([outline, streets]),
+    [outline, streets],
+  );
+  return (
+    <svg className="find-preview" viewBox="0 0 200 200" aria-hidden="true">
+      <path className="find-preview-outline" d={outlinePath} />
+      <path className="find-preview-streets" d={streetPath} />
+    </svg>
+  );
+}
+
+function findOf(item, sport, place) {
+  return {
+    shape: item.shape,
+    sport: item.sport ?? sport,
+    distanceKm: Math.min(FIND_DISTANCE.maximum, Math.max(FIND_DISTANCE.minimum, item.distance_km)),
+    place: item.city ?? place,
+    placement: item.placement,
+  };
+}
+
+/** A few checked drawings for visitors who have not opened the street search. */
+export function ReadyDrawings({ items, disabled, onCreate, onMore }) {
+  return (
+    <section className="ready-drawings" aria-labelledby="ready-drawings-title">
+      <h3 id="ready-drawings-title">Or take a ready route</h3>
+      <p className="field-help">Already checked on real streets. One tap creates the route.</p>
+      <ul>
+        {items.slice(0, 3).map((item) => (
+          <li key={`${item.shape}-${item.city}`}>
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={() => {
+                const { prompt, payload } = findRequest(findOf(item));
+                onCreate(prompt, payload);
+              }}
+            >
+              <FindPreview outline={item.outline} streets={item.street_preview} />
+              <strong>{item.label}</strong>
+              <span>{item.city}, {item.distance_km} km {item.sport === "bike" ? "ride" : "run"}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <button type="button" className="button button--quiet" onClick={onMore}>See ready routes by city</button>
+    </section>
+  );
+}
+
+// App keeps this, so the results survive creating a route or opening the gallery.
+export const EMPTY_STREET_SEARCH = {
+  place: "", point: null, sport: "run", distance: "10", report: null, allCards: false,
+};
+
+export default function StreetFinds({
+  cities, disabled, catalog, sharedFind, search: form, onSearchChange, onCreate, onDescribe,
+}) {
+  const { place, point, sport, distance, report, allCards } = form;
+  const update = (changes) => onSearchChange((current) => ({ ...current, ...changes }));
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [locating, setLocating] = useState(false);
+  const [searching, setSearching] = useState(false);
+  const [error, setError] = useState("");
+  const [allCities, setAllCities] = useState(false);
+  const [linkNotice, setLinkNotice] = useState({ key: null, text: "", link: "" });
+  const requestRef = useRef(null);
+  const locateRef = useRef(null);
+  // What the last action revealed; coming back to old results moves no focus.
+  const revealRef = useRef(null);
+  const placeRef = useRef(null);
+  const distanceRef = useRef(null);
+  const resultsRef = useRef(null);
+  const nextCardRef = useRef(null);
+  const nextCityRef = useRef(null);
+
+  useEffect(() => () => requestRef.current?.abort(), []);
+  useEffect(() => {
+    if (report && revealRef.current === "results") resultsRef.current?.focus();
+  }, [report]);
+  // The pressed "show more" button disappears, so focus goes to what it revealed.
+  useEffect(() => {
+    if (allCards && revealRef.current === "cards") nextCardRef.current?.focus();
+  }, [allCards]);
+  useEffect(() => {
+    if (allCities) nextCityRef.current?.focus();
+  }, [allCities]);
+
+  function locate() {
+    if (!navigator.geolocation) {
+      setFieldErrors({ place: "This browser does not provide location access. Enter a place instead." });
+      return;
+    }
+    const attempt = {};
+    locateRef.current = attempt;
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        if (locateRef.current !== attempt) return;
+        update({
+          place: "",
+          point: {
+            latitude: Number(coords.latitude.toFixed(4)),
+            longitude: Number(coords.longitude.toFixed(4)),
+          },
+        });
+        setFieldErrors({});
+        setLocating(false);
+      },
+      () => {
+        if (locateRef.current !== attempt) return;
+        setFieldErrors({ place: "Your location could not be read. Enter a place instead." });
+        setLocating(false);
+      },
+      { enableHighAccuracy: false, timeout: 10_000, maximumAge: 60_000 },
+    );
+  }
+
+  // A place chosen meanwhile wins over a location that arrives late.
+  function stopLocating() {
+    locateRef.current = null;
+    setLocating(false);
+  }
+
+  async function search({ city, activity = sport } = {}) {
+    const where = city ? { place: city } : point ?? { place: place.trim() };
+    stopLocating();
+    if (city) update({ point: null, place: city });
+    const errors = {
+      place: where.place !== "" ? "" : "Enter a place, or use your location.",
+      distance: validateFindDistance(distance),
+    };
+    setFieldErrors(errors);
+    if (errors.place) return placeRef.current?.focus();
+    if (errors.distance) return distanceRef.current?.focus();
+
+    const controller = new AbortController();
+    requestRef.current?.abort();
+    requestRef.current = controller;
+    setSearching(true);
+    setError("");
+    update({ report: null, allCards: false });
+    try {
+      const answer = await findStreetDrawings(
+        { ...where, sport: activity, distance_km: Number(distance) },
+        { signal: controller.signal },
+      );
+      revealRef.current = "results";
+      update({ report: { ...answer, atPoint: where.place === undefined } });
+    } catch (searchError) {
+      if (searchError.name !== "AbortError") setError(searchError.message);
+    } finally {
+      if (requestRef.current === controller) {
+        requestRef.current = null;
+        setSearching(false);
+      }
+    }
+  }
+
+  function toFind(item) {
+    return findOf(item, report?.sport, report && !report.atPoint ? shortPlace(report.place) : "");
+  }
+
+  function create(find) {
+    const { prompt, payload } = findRequest(find);
+    onCreate(prompt, payload);
+  }
+
+  async function copyLink(item, key) {
+    const link = buildFindLink(toFind(item), window.location.href);
+    try {
+      await navigator.clipboard.writeText(link);
+      setLinkNotice({ key, text: "Link copied. It shows where this drawing is.", link: "" });
+    } catch {
+      setLinkNotice({ key, text: "Copy this link:", link });
+    }
+  }
+
+  function chooseActivity(value) {
+    update({ sport: value });
+    // Prepared drawings answer at once; a live search waits for the button.
+    if (report?.ready) search({ activity: value });
+  }
+
+  const cityNames = [...(catalog?.cities ?? [])].sort((a, b) => b.finds - a.finds).map(({ name }) => name);
+  const origin = report?.atPoint ? "you" : cityNames.includes(report?.place) ? "the centre" : "this place";
+
+  function cards(items) {
+    return (
+      <ul className="find-list">
+        {items.map((item, index) => {
+          const key = [item.shape, item.sport, item.placement.center_lat, item.placement.center_lon].join("-");
+          return (
+            <li className="find-card" key={key}>
+              <FindPreview outline={item.outline} streets={item.street_preview} />
+              <h4>{item.label}{item.city ? `, ${item.city}` : ""}</h4>
+              <p>
+                <strong>{item.distance_km} km {(item.sport ?? report?.sport) === "bike" ? "ride" : "run"}</strong>
+                {" "}· {item.seen_as ? "" : item.strong ? "Strong match · " : "Loose match · "}
+                {Math.round(item.likeness * 100)}% likeness
+                {item.away_km !== null && <><br />{whereFrom(report.center, item.placement, item.away_km)} of {origin}</>}
+              </p>
+              <button type="button" ref={index === FIRST_CARDS ? nextCardRef : undefined} className="button button--primary" disabled={disabled} aria-label={`Create route: ${item.label}, ${item.distance_km} km`} onClick={() => create(toFind(item))}>
+                Create route
+              </button>
+              <button type="button" className="button button--quiet" aria-label={`Copy link to ${item.label}, ${item.distance_km} km`} onClick={() => copyLink(item, key)}>
+                Copy link
+              </button>
+              {linkNotice.key === key && (
+                <p className="find-link-notice" role="status">
+                  {linkNotice.text}
+                  {linkNotice.link && <input readOnly value={linkNotice.link} aria-label="Link to this drawing" onFocus={(event) => event.target.select()} />}
+                </p>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    );
+  }
+
+  const placeLabel = report && !report.atPoint ? shortPlace(report.place) : "";
+
+  return (
+    <div className="street-finds">
+      {sharedFind && (
+        <section className="find-shared" aria-labelledby="find-shared-title">
+          <h3 id="find-shared-title">
+            Someone found a {sharedFind.shape.replaceAll("_", " ")}
+            {sharedFind.place ? ` in the streets of ${sharedFind.place}` : " in these streets"}
+          </h3>
+          <p>
+            About {sharedFind.distanceKm} km, {sharedFind.sport === "bike" ? "cycling" : "running"}.
+            {catalog && " Create the route, or see what your own streets draw."}
+          </p>
+          <button type="button" className="button button--primary" disabled={disabled} onClick={() => create(sharedFind)}>
+            Create this route
+          </button>
+        </section>
+      )}
+
+      <form className="find-form" hidden={!catalog} onSubmit={(event) => { event.preventDefault(); search(); }} noValidate>
+        <div className="field find-place">
+          <label htmlFor="find-place">Where do you run or ride?</label>
+          <div className="find-place-row">
+            <input
+              id="find-place"
+              ref={placeRef}
+              list="find-cities"
+              maxLength={180}
+              value={point ? "Your location" : place}
+              readOnly={Boolean(point)}
+              onChange={(event) => { stopLocating(); update({ place: event.target.value }); }}
+              placeholder="A city, district, or address"
+              aria-invalid={Boolean(fieldErrors.place)}
+              aria-describedby={fieldErrors.place ? "find-place-error" : undefined}
+            />
+            <button
+              type="button"
+              className="button button--secondary"
+              disabled={locating || searching}
+              onClick={point ? () => update({ point: null }) : locate}
+            >
+              {point ? "Enter a place" : locating ? "Locating…" : "Use my location"}
+            </button>
+          </div>
+          <datalist id="find-cities">
+            {(catalog && !catalog.anywhere ? catalog.cities.map(({ name }) => name) : cities).map((city) => <option key={city} value={city} />)}
+          </datalist>
+          {cityNames.length > 0 && (
+            <div className="find-cities" role="group" aria-label="Cities with ready drawings">
+              <span>Ready now:</span>
+              {cityNames.slice(0, allCities ? undefined : FIRST_CITIES).map((name, index) => (
+                <button key={name} type="button" ref={index === FIRST_CITIES ? nextCityRef : undefined} aria-pressed={report?.place === name} disabled={disabled || searching} onClick={() => search({ city: name })}>{name}</button>
+              ))}
+              {!allCities && cityNames.length > FIRST_CITIES && (
+                <button type="button" className="find-more-cities" onClick={() => setAllCities(true)}>{cityNames.length - FIRST_CITIES} more</button>
+              )}
+            </div>
+          )}
+          {fieldErrors.place && <p id="find-place-error" className="field-error" role="alert">{fieldErrors.place}</p>}
+        </div>
+        <fieldset className="field field--activity">
+          <legend>Activity</legend>
+          <div className="activity-options">
+            {[["run", "Running"], ["bike", "Cycling"]].map(([value, label]) => (
+              <label className="activity-option" key={value}>
+                <input type="radio" name="find-activity" value={value} checked={sport === value} onChange={() => chooseActivity(value)} />
+                <span>{label}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <div className="field field--distance">
+          <label htmlFor="find-distance">How far?</label>
+          <div className="input-suffix">
+            <input
+              id="find-distance"
+              ref={distanceRef}
+              type="number"
+              inputMode="decimal"
+              min={FIND_DISTANCE.minimum}
+              max={FIND_DISTANCE.maximum}
+              value={distance}
+              onChange={(event) => update({ distance: event.target.value })}
+              aria-invalid={Boolean(fieldErrors.distance)}
+              aria-describedby={fieldErrors.distance ? "find-distance-error" : undefined}
+            />
+            <span>km</span>
+          </div>
+          {fieldErrors.distance && <p id="find-distance-error" className="field-error" role="alert">{fieldErrors.distance}</p>}
+        </div>
+        <div className="find-actions">
+          <button type="submit" className="button button--primary" disabled={disabled || searching}>
+            {searching ? "Looking…" : "Look in these streets"}
+          </button>
+          {searching && (
+            <button type="button" className="button button--quiet" onClick={() => requestRef.current?.abort()}>Cancel</button>
+          )}
+        </div>
+      </form>
+
+      <p className="find-status" role="status">
+        {searching && (catalog?.anywhere
+          ? "Looking for drawings in these streets. A place we have not prepared can take up to a minute."
+          : "Looking for drawings in these streets.")}
+      </p>
+      {error && <p className="field-error" role="alert">{error}</p>}
+
+      {!report && !searching && !sharedFind && catalog?.featured.length > 0 && (
+        <section aria-labelledby="find-featured-title">
+          <h3 id="find-featured-title">Already found and checked</h3>
+          {cards(catalog.featured)}
+        </section>
+      )}
+
+      {report && (
+        <section aria-labelledby="find-results-title">
+          <h3 id="find-results-title" ref={resultsRef} tabIndex={-1}>
+            {report.finds.length > 0
+              ? `${report.finds.length} drawing${report.finds.length === 1 ? "" : "s"} found near ${placeLabel || "you"}`
+              : report.ready ? `No ready ${report.sport === "bike" ? "rides" : "runs"} near ${placeLabel || "you"} yet` : "No clear drawing in these streets"}
+          </h3>
+          <p className="field-help">
+            {report.ready
+              ? report.finds.length > 0
+                ? "Checked on connected streets, and recognised by an AI from the line alone."
+                : "You can still describe a drawing for this place, or look at a city we have prepared."
+              : report.finds.length > 0
+              ? `We compared ${report.shapes_tested} drawings in ${report.placements_tested.toLocaleString("en")} positions. These are previews: the final route is checked on connected streets before you can download it.`
+              : "Railways, water, or sparse streets break up every drawing here. Try another district or a different distance."}
+          </p>
+          {report.finds.length === 0 && (
+            <div className="find-actions">
+              <button type="button" className="button button--primary" onClick={onDescribe}>Describe my own drawing</button>
+              {report.nearest && (
+                <button type="button" className="button button--secondary" onClick={() => search({ city: report.nearest.name })}>
+                  Show {report.nearest.name}, {report.nearest.away_km} km away
+                </button>
+              )}
+            </div>
+          )}
+          {cards(allCards ? report.finds : report.finds.slice(0, FIRST_CARDS))}
+          {!allCards && report.finds.length > FIRST_CARDS && (
+            <button type="button" className="button button--secondary find-more" onClick={() => { revealRef.current = "cards"; update({ allCards: true }); }}>
+              Show all {report.finds.length} drawings
+            </button>
+          )}
+          <p className="field-help">
+            Street data <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a>
+          </p>
+        </section>
+      )}
+    </div>
+  );
+}

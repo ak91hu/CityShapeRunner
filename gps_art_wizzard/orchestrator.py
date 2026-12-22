@@ -276,8 +276,15 @@ class Orchestrator:
             )
         n["shape"].run(state)
         n["placement"].run(state)
-        n["preflight"].run(state)
-        initial_extra = self._measure_initial_placements(state, n, runtime) or 0
+        found = self._measure_found_streets(state, n)
+        initial_extra = 0
+        if found is None or not self._passes_quality(found[1]):
+            n["preflight"].run(state)
+            initial_extra = self._measure_initial_placements(state, n, runtime) or 0
+            if found is not None and (
+                state.validation is None or self._candidate_is_better(found[1], state.validation)
+            ):
+                state.snapped, state.validation, state.route_draft, state.errors = found
         self._recover_unroutable_placement(state, n, runtime=runtime)
         self._evaluate_suggestion_candidates(state, n, runtime=runtime)
 
@@ -460,6 +467,30 @@ class Orchestrator:
         )
         runtime.finish(state)
         return state
+
+    def _measure_found_streets(self, state, nodes):
+        """Route the streets a reverse search already found for this footprint.
+
+        One Directions request decides whether the find survives real routing.
+        The broad placement search is only worth its cost when it does not.
+        """
+        guides = state.map_placement.street_guides if state.map_placement else None
+        if not guides or state.route_draft is None:
+            return None
+        earlier_errors = list(state.errors)
+        state.pending_direct_guides = list(guides)
+        state.pending_direct_guide_budget = 50
+        self._measure_route_variants(state, nodes)
+        if state.validation is None or not self._is_connected(state):
+            state.snapped = state.validation = None
+            state.errors = earlier_errors
+            return None
+        state.history.append({
+            "agent": "found_streets", "accepted": self._passes_quality(state.validation),
+            "shape_fidelity": state.validation.shape_fidelity,
+        })
+        return (copy.deepcopy(state.snapped), copy.deepcopy(state.validation),
+                copy.deepcopy(state.route_draft), list(state.errors))
 
     def _measurement_worker_count(self, job_count: int) -> int:
         try:

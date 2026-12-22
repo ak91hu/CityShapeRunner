@@ -4,6 +4,7 @@ import {
   buildLessonPack,
   editRoute,
   generate as generateRoute,
+  fetchStreetFindCities,
   fetchDestinations,
   fetchOccasions,
   fetchShapePlacementPreview,
@@ -22,6 +23,8 @@ import {
 } from "./api.js";
 import RouteSetupPanel from "./RouteSetupPanel.jsx";
 import GroupWorkspace from "./GroupWorkspace.jsx";
+import StreetFinds, { EMPTY_STREET_SEARCH, ReadyDrawings } from "./StreetFinds.jsx";
+import { parseFindLink } from "./streetFinds.js";
 import WaitingSketchGame from "./WaitingSketchGame.jsx";
 import WaitingRunnerGame from "./WaitingRunnerGame.jsx";
 import { shuffled } from "./inspiration.js";
@@ -4694,6 +4697,21 @@ export default function App() {
   const [ideaDeck, setIdeaDeck] = useState(() => shuffled(QUICK_IDEAS));
   const [ideaRefreshCount, setIdeaRefreshCount] = useState(0);
   const [plannerStep, setPlannerStep] = useState("idea");
+  const [sharedFind] = useState(() =>
+    typeof window !== "undefined" ? parseFindLink(window.location.search) : null,
+  );
+  const [streetSearch, setStreetSearch] = useState(EMPTY_STREET_SEARCH);
+  const [ideaSource, setIdeaSource] = useState(sharedFind ? "streets" : "describe");
+  // Shown while the catalog loads, so the form does not move under a visitor;
+  // hidden once a server turns out to have no drawings and no live search.
+  const [streetCatalog, setStreetCatalog] = useState({ anywhere: true, cities: [], featured: [] });
+  const streetsSearchable = streetCatalog.anywhere || streetCatalog.cities.length > 0;
+  useEffect(() => {
+    fetchStreetFindCities().then(
+      setStreetCatalog,
+      () => setStreetCatalog({ anywhere: false, cities: [], featured: [] }),
+    );
+  }, []);
   const [appView, setAppView] = useState(() =>
     typeof window !== "undefined" && window.location.hash === "#gallery" ? "gallery" : "planner",
   );
@@ -5105,6 +5123,7 @@ export default function App() {
   const focusPrompt = useCallback(() => {
     setAppView("planner");
     setPlannerStep("idea");
+    setIdeaSource("describe");
     window.requestAnimationFrame(() => {
       document.querySelector("#route-designer")?.scrollIntoView({
         behavior: "smooth",
@@ -5306,6 +5325,15 @@ export default function App() {
     setDownloadNotice(`${extension.toUpperCase()} download started.`);
   }
 
+  const searchingStreets = plannerStep === "idea" && ideaSource === "streets"
+    && Boolean(streetsSearchable || sharedFind);
+
+  function createFind(findPrompt, payload) {
+    setPrompt(findPrompt);
+    setPromptError("");
+    generate(findPrompt, buildPlanningPayload(payload, { includeStartConstraints: false }));
+  }
+
   const plannerActions = (
     <div className="prompt-actions">
       <button
@@ -5464,14 +5492,47 @@ export default function App() {
             <div className="card-heading">
               <div>
                 <span className="step-label">Step {plannerStep === "review" ? "2" : "1"} of 3</span>
-                <h2 ref={reviewHeadingRef} tabIndex={-1}>{plannerStep === "review" ? "Check your request" : "Describe your route"}</h2>
+                <h2 ref={reviewHeadingRef} tabIndex={-1}>{plannerStep === "review" ? "Check your request" : searchingStreets ? (streetsSearchable ? "See what your streets draw" : "Open a shared drawing") : "Describe your route"}</h2>
                 <p>
                   {plannerStep === "review"
                     ? "Confirm the essentials, then add any optional route preferences."
-                    : "Include the drawing, city, activity, and approximate distance in one sentence."}
+                    : searchingStreets
+                      ? (streetsSearchable
+                        ? "Every street network hides different drawings. Tell us where you go, and we’ll find the ones that already fit."
+                        : "Create the same street drawing as the person who sent you the link.")
+                      : "Include the drawing, city, activity, and approximate distance in one sentence."}
                 </p>
               </div>
             </div>
+
+            {plannerStep === "idea" && (streetsSearchable || sharedFind) && (
+              <fieldset className="idea-source">
+                <legend className="sr-only">How do you want to start?</legend>
+                {[["describe", "I have an idea"], ["streets", streetsSearchable ? "Find one in my streets" : "Shared drawing"]].map(([value, label]) => (
+                  <label key={value}>
+                    <input type="radio" name="idea-source" value={value} checked={ideaSource === value} onChange={() => setIdeaSource(value)} />
+                    <span>{label}</span>
+                  </label>
+                ))}
+              </fieldset>
+            )}
+
+            <div hidden={!searchingStreets}>
+              <StreetFinds
+                cities={SUGGEST_CITIES}
+                disabled={loading}
+                catalog={streetsSearchable ? streetCatalog : null}
+                sharedFind={sharedFind}
+                search={streetSearch}
+                onSearchChange={setStreetSearch}
+                onCreate={createFind}
+                onDescribe={() => {
+                  setIdeaSource("describe");
+                  window.requestAnimationFrame(() => promptRef.current?.focus());
+                }}
+              />
+            </div>
+            <div hidden={searchingStreets}>
 
             {plannerStep === "idea" && (
               <div className="planner-start-links" role="group" aria-label="Choose how to start">
@@ -5553,6 +5614,18 @@ export default function App() {
               )}
 
               {plannerStep === "idea" && plannerActions}
+
+              {plannerStep === "idea" && streetCatalog.featured.length > 0 && (
+                <ReadyDrawings
+                  items={streetCatalog.featured}
+                  disabled={loading}
+                  onCreate={createFind}
+                  onMore={() => {
+                    setIdeaSource("streets");
+                    window.requestAnimationFrame(() => document.getElementById("find-place")?.focus());
+                  }}
+                />
+              )}
 
               <fieldset className="idea-picker">
                 <legend>Example requests <span className="optional-label">Optional</span></legend>
@@ -6193,6 +6266,7 @@ export default function App() {
               </div>
             </details>
             )}
+            </div>
           </div>
 
             <figure className="studio-art" aria-labelledby="studio-example-title">

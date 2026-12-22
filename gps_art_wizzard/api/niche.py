@@ -3,14 +3,17 @@
 from __future__ import annotations
 
 import math
+import threading
 from dataclasses import asdict
 from datetime import UTC, date, datetime
+from functools import lru_cache
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, Field, field_validator, model_validator
 from starlette.concurrency import run_in_threadpool
 
+from ..config import get_settings
 from ..state import RoutePreferences, RouteReadiness
 from ..tools import (
     accessibility_readiness,
@@ -18,14 +21,18 @@ from ..tools import (
     cloudinary_gallery,
     destination_catalog,
     geo,
+    geocoder,
     gpx_writer,
     lesson_pack,
     night_readiness,
     occasions,
     ors_client,
+    ready_finds,
     route_landmarks,
     route_safety,
     shape_similarity,
+    street_finds,
+    street_graph,
 )
 from ..tools.timed_readiness import time_readiness
 from .routes import EditedRouteRequest, RoutePreferencesRequest, edit_route
@@ -433,6 +440,173 @@ def upcoming_occasions(
             days_ahead=days_ahead,
             country_code=resolved_country,
         ),
+    }
+
+
+_FIND_RADIUS_M = 1_500.0
+_FIND_MIN_LIKENESS = 0.6
+# One search rasterises a whole district; small containers cannot hold several.
+_find_slot = threading.Lock()
+# Waiting requests hold worker threads that the rest of the API needs too.
+_FIND_WAIT_S = 20.0
+
+
+class StreetFindsRequest(BaseModel):
+    place: str | None = Field(default=None, max_length=180)
+    latitude: float | None = Field(default=None, ge=-85, le=85)
+    longitude: float | None = Field(default=None, ge=-180, le=180)
+    sport: Literal["run", "bike"] = "run"
+    distance_km: float = Field(default=10.0, ge=4, le=25, allow_inf_nan=False)
+
+    @model_validator(mode="after")
+    def one_place(self):
+        self.place = " ".join((self.place or "").split()) or None
+        if (self.latitude is None) != (self.longitude is None):
+            raise ValueError("send latitude and longitude together")
+        if (self.place is None) == (self.latitude is None):
+            raise ValueError("choose either a place name or a map point")
+        return self
+
+
+@lru_cache(maxsize=32)
+def _search_streets(
+    center: geo.LatLon, sport: str, distance_km: float,
+) -> street_finds.StreetFindReport:
+    try:
+        graph = street_graph.graph_for_area(
+            street_finds.search_area(center, distance_km, _FIND_RADIUS_M),
+            sport,
+            RoutePreferences(),
+            drawing_streets_only=True,
+        )
+    except street_graph.AreaTooLarge as error:
+        raise HTTPException(
+            status_code=422,
+            detail="This area has too many streets for one search. Choose a shorter distance.",
+        ) from error
+    if graph is None:
+        raise HTTPException(
+            status_code=503,
+            detail="The street map service is busy, so we could not look at these streets. Try again in a minute, or choose a shorter distance.",
+        )
+    report = street_finds.find_shapes(
+        graph, center, distance_km=distance_km, radius_m=_FIND_RADIUS_M, limit=9,
+    )
+    if not report.finds and not report.complete:
+        # Raised, so that this unfinished answer is not cached as "no drawings".
+        raise HTTPException(
+            status_code=503,
+            detail="The search ran out of time before it found a drawing. Try again, or choose a shorter distance.",
+        )
+    return report
+
+
+@lru_cache(maxsize=256)
+def _find_outline(shape: str, middle: geo.LatLon, scale_m: float, rotation_deg: float) -> list[list[float]]:
+    return [
+        [round(lat, 6), round(lon, 6)]
+        for lat, lon in street_finds.outline_at(shape, middle, scale_m, rotation_deg)
+    ]
+
+
+def _nearest_city(center: geo.LatLon, sport: str) -> dict | None:
+    closest = ready_finds.nearest(center, sport)
+    return {"name": closest[0], "away_km": round(closest[1])} if closest else None
+
+
+def _prepared_find(find: dict, center: geo.LatLon | None = None) -> dict:
+    placement = find["placement"]
+    middle = (placement["center_lat"], placement["center_lon"])
+    return {
+        **find,
+        "label": find["shape"].replace("_", " ").title(),
+        "strong": True,
+        "away_km": round(geo.haversine(*center, *middle) / 1000, 1) if center else None,
+        "outline": _find_outline(find["shape"], middle, placement["scale_m"], placement["rotation_deg"]),
+    }
+
+
+@router.get("/street-finds")
+def street_find_cities() -> dict:
+    """Cities with prepared drawings, a few of the best, and whether any place can be searched."""
+    return {
+        "anywhere": get_settings().routing.shape_graph_enabled,
+        "cities": ready_finds.cities(),
+        "featured": [_prepared_find(find) for find in ready_finds.featured()],
+    }
+
+
+@router.post("/street-finds")
+def find_street_drawings(request: StreetFindsRequest) -> dict:
+    """Drawings that the streets around one place already come close to.
+
+    Prepared cities answer from stored finds that passed every route gate when
+    they were built. Elsewhere a live search returns previews. Neither is
+    exportable; ``/generate`` routes and checks the chosen placement again.
+    """
+
+    if request.place is not None:
+        resolved = geocoder.geocode_point(request.place)
+        if resolved is None:
+            raise HTTPException(
+                status_code=422,
+                detail="We couldn't find that place. Try a city, a district, or a full address.",
+            )
+        center, label = (resolved.lat, resolved.lon), resolved.name
+    else:
+        assert request.latitude is not None and request.longitude is not None
+        center, label = (request.latitude, request.longitude), "your location"
+    center = (round(center[0], 4), round(center[1], 4))
+    answer = {
+        "place": label, "center": center, "sport": request.sport, "distance_km": request.distance_km,
+    }
+    prepared = ready_finds.finds_near(center, request.sport, request.distance_km)
+    if prepared:
+        return {**answer, "ready": True, "finds": [_prepared_find(find, center) for find in prepared]}
+    # Loading a district's streets needs the memory that this switch protects.
+    if not get_settings().routing.shape_graph_enabled:
+        return {**answer, "ready": True, "finds": [], "nearest": _nearest_city(center, request.sport)}
+    if not _find_slot.acquire(timeout=_FIND_WAIT_S):
+        raise HTTPException(
+            status_code=503, detail="Other street searches are still running. Try again in a minute.",
+        )
+    try:
+        report = _search_streets(center, request.sport, request.distance_km)
+    finally:
+        _find_slot.release()
+    return {
+        **answer,
+        "ready": False,
+        "nearest": None if report.finds else _nearest_city(center, request.sport),
+        "shapes_tested": report.shapes_tested,
+        "placements_tested": report.placements_tested,
+        "finds": [
+            {
+                "shape": find.shape,
+                "label": find.shape.replace("_", " ").title(),
+                "likeness": round(find.likeness, 3),
+                "strong": min(find.likeness, find.weakest_part) >= get_settings().workflow.min_shape_fidelity,
+                "distance_km": round(find.distance_km, 1),
+                "away_km": round(geo.haversine(*center, *find.center) / 1000, 1),
+                "outline": [[round(lat, 6), round(lon, 6)] for lat, lon in find.outline],
+                "street_preview": [[round(lat, 6), round(lon, 6)] for lat, lon in find.street_path],
+                "placement": {
+                    "center_lat": round(find.center[0], 6),
+                    "center_lon": round(find.center[1], 6),
+                    "scale_m": round(find.scale_m, 1),
+                    "rotation_deg": find.rotation_deg,
+                    "search_radius_m": 200,
+                    "street_guides": [
+                        [round(lat, 5), round(lon, 5)]
+                        for lat, lon in ors_client._subsample(
+                            find.street_path, closed=find.street_path[0] == find.street_path[-1], max_points=50,
+                        )
+                    ],
+                },
+            }
+            for find in report.finds
+            if find.likeness >= _FIND_MIN_LIKENESS
+        ],
     }
 
 

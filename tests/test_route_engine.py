@@ -524,7 +524,7 @@ def test_shape_catalog_includes_both_expansion_sets():
     assert EXTENDED_SHAPE_NAMES.isdisjoint(AUTHORED_OUTLINES)
     assert EXTENDED_SHAPE_NAMES.isdisjoint(HUNGARIAN_OUTLINES)
     assert AUTHORED_OUTLINES.keys().isdisjoint(HUNGARIAN_OUTLINES)
-    assert len(shape_library.SHAPES) == 145
+    assert len(shape_library.SHAPES) == 164
 
 
 def test_robot_template_keeps_large_robot_landmarks_after_road_snapping():
@@ -2809,7 +2809,7 @@ def test_shape_recommender_profiles_every_registered_template():
     profiles = shape_recommender.shape_catalog_profiles()
 
     assert profiles.keys() == shape_library.SHAPES.keys()
-    assert len(profiles) == 145
+    assert len(profiles) == 164
     assert all(profile.path_count >= 1 for profile in profiles.values())
     assert all(0.0 <= profile.complexity <= 1.0 for profile in profiles.values())
     assert all(0.0 <= profile.routeability <= 1.0 for profile in profiles.values())

@@ -95,7 +95,7 @@ class RoutingConfig:
 @dataclass
 class GeocoderConfig:
     nominatim_base_url: str = field(default_factory=lambda: os.getenv("NOMINATIM_BASE_URL", "https://nominatim.openstreetmap.org"))
-    nominatim_email: str = field(default_factory=lambda: os.getenv("NOMINATIM_EMAIL", ""))
+    nominatim_email: str = field(default_factory=lambda: _contact_email("NOMINATIM_EMAIL"))
 
 
 @dataclass
@@ -192,6 +192,12 @@ def _int(name: str, default: int) -> int:
 def _float(name: str, default: float) -> float:
     raw = os.getenv(name)
     return float(raw) if raw else default
+
+
+def _contact_email(name: str) -> str:
+    """Ignore template addresses: Nominatim answers them with HTTP 403."""
+    value = os.getenv(name, "").strip()
+    return "" if value.casefold().rpartition("@")[2].startswith("example.") else value
 
 
 def _bool(name: str, default: bool) -> bool:

@@ -327,6 +327,13 @@ export async function installCommonMocks(page) {
       contentType: "application/json", body: JSON.stringify({ [path]: [] }),
     }));
   }
+  await page.route("**/street-finds", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ anywhere: true, cities: [], featured: [] }),
+    }),
+  );
   await page.route("https://tile.openstreetmap.org/**", (route) =>
     route.fulfill({
       status: 200,
