@@ -527,28 +527,89 @@ def test_waiting_searches_give_up_instead_of_holding_every_worker(searching_serv
         assert searching_server.post("/street-finds", json=UNPREPARED).status_code == 503
 
 
-def test_review_answers_stay_with_their_drawing_after_a_new_search(monkeypatch, tmp_path):
+@pytest.fixture
+def builder(monkeypatch, tmp_path):
     spec = importlib.util.spec_from_file_location(
         "build_street_finds", Path(__file__).parents[1] / "scripts" / "build_street_finds.py",
     )
-    builder = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(builder)
-    monkeypatch.setattr(builder, "WORK", tmp_path)
-    monkeypatch.setattr(builder, "OUTPUT", tmp_path / "ready")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    monkeypatch.setattr(module, "WORK", tmp_path)
+    monkeypatch.setattr(module, "OUTPUT", tmp_path / "ready")
+    module.OUTPUT.mkdir()
+    return module
 
-    def drawing(shape, latitude):
-        return {"shape": shape, "sport": "run", "likeness": 0.9, "street_preview": [[47, 19], [47.01, 19.01]],
-                "placement": {"center_lat": latitude, "center_lon": 19.0, "scale_m": 1500.0, "rotation_deg": 0.0}}
 
-    def save(*finds):
-        (tmp_path / "town.json").write_text(
-            json.dumps({"city": "Town", "center": [47, 19], "complete": False, "finds": finds}), "utf-8",
-        )
+def _lead(shape, latitude, score=1.6):
+    return {"shape": shape, "sport": "run", "distance_km": 8.0, "likeness": 0.9, "score": score,
+            "street_preview": [[47, 19], [47.01, 19.01]],
+            "placement": {"center_lat": latitude, "center_lon": 19.0, "scale_m": 1500.0, "rotation_deg": 0.0,
+                          "street_guides": [[47.0, 19.0]] * 5}}
 
-    save(drawing("cat", 47.0))
+
+def _save_leads(folder, *leads):
+    (folder / "town.run-8.json").write_text(json.dumps({"city": "Town", "center": [47, 19], "leads": leads}), "utf-8")
+
+
+def test_review_answers_stay_with_their_drawing_after_a_new_search(builder, monkeypatch, tmp_path):
+    _save_leads(tmp_path, _lead("cat", 47.0))
     builder.sheets()
-    save(drawing("cat", 47.5), drawing("cat", 47.0))
+    _save_leads(tmp_path, _lead("cat", 47.5, 1.7), _lead("cat", 47.0))
     (tmp_path / "answers.txt").write_text(json.dumps({"1": "cat"}), "utf-8")
-    builder.accept(tmp_path / "answers.txt")
+    routed = []
+
+    def measure(shape, _city, _sport, distance_km, placement):
+        routed.append(placement["center_lat"])
+        return {"problems": [], "points": [(47.0, 19.0), (47.0, 19.02), (47.02, 19.02), (47.0, 19.0)],
+                "likeness": 0.8, "distance_km": distance_km}
+
+    monkeypatch.setattr(builder, "measure", measure)
+    builder.publish(tmp_path / "answers.txt", 10)
+    assert not (tmp_path / "ready" / "town.json").exists(), "a drawing nobody has looked at yet holds the city back"
+    builder.sheets()
+    builder.publish(tmp_path / "answers.txt", 10)
     kept = json.loads((tmp_path / "ready" / "town.json").read_text("utf-8"))["finds"]
     assert [find["placement"]["center_lat"] for find in kept] == [47.0]
+    assert routed == [47.0], "a finished measurement must not be paid for twice"
+
+
+def test_a_drawing_that_fails_the_production_gates_is_not_published(builder, monkeypatch, tmp_path):
+    _save_leads(tmp_path, _lead("cat", 47.0))
+    builder.sheets()
+    (tmp_path / "answers.txt").write_text(json.dumps({"1": "cat"}), "utf-8")
+    monkeypatch.setattr(builder, "measure", lambda *_args: {
+        "problems": ["turns"], "points": [(47.0, 19.0), (47.0, 19.02), (47.02, 19.02), (47.0, 19.0)],
+        "likeness": 0.8, "distance_km": 8.0,
+    })
+    builder.publish(tmp_path / "answers.txt", 10)
+    assert not (tmp_path / "ready" / "town.json").exists()
+
+
+def _line(*corners):
+    return [geo.unit_to_latlon(x, y, 47.0, 19.0, 1) for x, y in corners]
+
+
+def test_only_lines_that_are_easy_to_follow_are_kept(builder):
+    square = _line((0, 0), (1000, 0), (1000, 1000), (0, 1000), (0, 0))
+    dead_ends = _line((0, 0), (500, 0), (500, -200), (500, 0), (1000, 0), (1000, 500), (1200, 500), (1000, 500),
+                      (1000, 1000), (0, 1000), (0, 0))
+    staircase = _line(*((step // 2 * 60, (step + 1) // 2 * 60) for step in range(40)))
+    there_and_back = _line((0, 0), (1000, 0), (1000, 30), (1000, 0), (0, 0))
+    assert builder.hard_to_follow(square) is None
+    assert builder.hard_to_follow(dead_ends) == "turnarounds"
+    assert builder.hard_to_follow(staircase) == "turns"
+    assert builder.hard_to_follow(there_and_back) in {"retraced", "turnarounds"}
+
+
+@pytest.mark.parametrize(("tags", "problem"), [
+    ({"highway": "residential"}, None),
+    ({"highway": "secondary", "sidewalk": "both", "maxspeed": "70"}, None),
+    ({"highway": "secondary", "sidewalk": "no"}, "main road"),
+    ({"highway": "secondary", "maxspeed": "90"}, "main road"),
+    ({"highway": "track"}, "rough ground"),
+])
+def test_unpleasant_streets_are_left_out(builder, tags, problem):
+    line = _line((0, 0), (1000, 0))
+    nodes = [{"type": "node", "id": number, "lat": lat, "lon": lon} for number, (lat, lon) in enumerate(line)]
+    streets = builder.Pavements([*nodes, {"type": "way", "id": 9, "nodes": [0, 1], "tags": tags}])
+    assert streets.unpleasant(line) == problem

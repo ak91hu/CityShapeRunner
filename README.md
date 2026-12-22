@@ -210,8 +210,9 @@ streets, passed every quality check and was recognised from its line alone.
 Creating one routes and checks it again, and each has a public page in English
 (`/drawings`) and Hungarian (`/rajzok`) that can be shared with a picture. With
 `SHAPE_GRAPH_ENABLED=true` any other place can be searched live. See the
-[measurements and limits](docs/reports/2026-12-22-street-finds.md). To prepare
-more cities, run `scripts/build_street_finds.py` on a workstation.
+[measurements and limits](docs/reports/2026-12-22-street-finds.md). How the
+Hungarian drawings were chosen, and how to prepare more cities on a
+workstation, is in the [Hungarian drawings report](docs/reports/2026-12-22-hungarian-drawings.md).
 
 ## Follow the route on a phone
 

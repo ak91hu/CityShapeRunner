@@ -2865,6 +2865,17 @@ def test_recommendation_ranking_normalises_unexpected_request_values():
     assert [item.name for item in unexpected] == [item.name for item in defaulted]
 
 
+@pytest.mark.parametrize(("city", "lat", "lon"), [
+    ("Orosháza", 46.558, 20.672), ("Vác", 47.778, 19.128), ("Szentendre", 47.668, 19.076),
+    ("Gyula", 46.644, 21.275), ("Pápa", 47.326, 17.471), ("Fonyód", 46.747, 17.550),
+])
+def test_town_centres_lie_in_the_town(city, lat, lon):
+    place = geocoder.geocode(city)
+    assert geo.haversine(place.lat, place.lon, lat, lon) < 1500
+    south, north, west, east = place.bbox
+    assert south < lat < north and west < lon < east
+
+
 def test_balaton_recommendation_document_matches_the_runtime_ranker():
     document = (
         Path(__file__).resolve().parents[1] / "docs" / "guides" / "balaton-city-coverage.md"

@@ -34,19 +34,19 @@ def test_every_address_in_the_sitemap_opens_and_is_unique():
 
 
 def test_a_drawing_page_is_readable_in_both_languages_and_names_its_picture():
-    hungarian = client.get("/rajzok/szeged/heart-8-5-km").text
+    hungarian = client.get("/rajzok/szeged/heart-8-4-km").text
     assert '<html lang="hu">' in hungarian
-    assert "<title>Szív: GPS-rajz, Szeged, 8,5 km futás | Paceasso</title>" in hungarian
-    assert 'hreflang="en" href="https://paceasso.site/drawings/szeged/heart-8-5-km"' in hungarian
-    assert 'property="og:image" content="https://paceasso.site/drawings/szeged/heart-8-5-km.png"' in hungarian
-    english = client.get("/drawings/szeged/heart-8-5-km").text
-    assert "<title>Heart GPS art in Szeged, 8.5 km run | Paceasso</title>" in english
+    assert "<title>Szív: GPS-rajz, Szeged, 8,4 km futás | Paceasso</title>" in hungarian
+    assert 'hreflang="en" href="https://paceasso.site/drawings/szeged/heart-8-4-km"' in hungarian
+    assert 'property="og:image" content="https://paceasso.site/drawings/szeged/heart-8-4-km.png"' in hungarian
+    english = client.get("/drawings/szeged/heart-8-4-km").text
+    assert "<title>Heart GPS art in Szeged, 8.4 km run | Paceasso</title>" in english
     # The content security policy blocks inline scripts.
     assert "<script" not in hungarian + english
 
 
 def test_the_picture_shows_the_route():
-    answer = client.get("/drawings/szeged/heart-8-5-km.png")
+    answer = client.get("/drawings/szeged/heart-8-4-km.png")
     assert answer.headers["content-type"] == "image/png"
     image = Image.open(io.BytesIO(answer.content)).convert("RGB")
     assert image.size == (1200, 630)

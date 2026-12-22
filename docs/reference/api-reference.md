@@ -372,7 +372,7 @@ A prepared find also has `page`, the path of its public page.
 
 HTML pages without JavaScript, in English and Hungarian: all prepared cities,
 one city (`/drawings/szeged`) and one drawing
-(`/drawings/szeged/heart-8-5-km`). A drawing's button opens the planner with
+(`/drawings/szeged/heart-8-4-km`). A drawing's button opens the planner with
 the same shared-find parameters that the planner's own links use, so the route
 is still generated and checked there. `/drawings/{city}/{drawing}.png` is the
 1200×630 picture that chats and social networks show. Names come from the
