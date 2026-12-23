@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: street-search
@@ -20,30 +21,7 @@ env:
   OPENBLAS_NUM_THREADS: "1"
 
 jobs:
-  map:
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
-        with:
-          python-version: "3.13"
-      - run: pip install -q . numba==0.68.1 osmium
-      - name: Index the streets of Hungary
-        run: |
-          mkdir -p search-farm/data && cd search-farm/data
-          get() { curl -fsSL --retry 5 --retry-all-errors --retry-delay 10 --connect-timeout 20 -o hu.pbf "$1"; }
-          get https://download.geofabrik.de/europe/hungary-latest.osm.pbf || get https://download.openstreetmap.fr/extracts/europe/hungary-latest.osm.pbf
-          python ../index.py && rm hu.pbf
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: streets
-          path: search-farm/data
-          retention-days: 2
-          if-no-files-found: error
-
   deep-towns:
-    needs: map
     runs-on: ubuntu-latest
     timeout-minutes: 240
     strategy:
@@ -60,6 +38,8 @@ jobs:
         with:
           name: streets
           path: search-farm/data
+          run-id: 51414437468
+          github-token: ${{ github.token }}
       - name: Search
         run: |
           python -c "import sys; sys.path.insert(0,'search-farm'); import run"
