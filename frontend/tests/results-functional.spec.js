@@ -68,6 +68,17 @@ test("the result identifies the route and its request ID", async ({ page }) => {
   await expect(page.locator(".route-state")).toContainText("Ready to download");
 });
 
+test("the result title keeps a full line beside its buttons on every phone", async ({ page }) => {
+  await openGeneratedRoute(page);
+  for (const width of [320, 390, 608, 767]) {
+    await page.setViewportSize({ width, height: 800 });
+    const title = await page.locator("#result-title").boundingBox();
+    const actions = await page.locator(".result-heading-actions").boundingBox();
+    expect(title.width).toBeGreaterThan(width * 0.8);
+    expect(title.y + title.height).toBeLessThanOrEqual(actions.y);
+  }
+});
+
 test("the street map retains every supplied route vertex", async ({ page }) => {
   const result = buildRouteResult();
   const points = Array.from({ length: 620 }, (_, index) => [

@@ -538,7 +538,7 @@ def street_find_cities() -> dict:
     return {
         "anywhere": get_settings().routing.shape_graph_enabled,
         "cities": ready_finds.cities(),
-        "featured": [{**_prepared_find(find), "label_hu": ready_finds.HUNGARIAN_LABELS.get(find["shape"], "")} for find in ready_finds.featured()],
+        "featured": [_prepared_find(find) for find in ready_finds.featured()],
     }
 
 

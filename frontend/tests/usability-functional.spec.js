@@ -57,13 +57,11 @@ for (const [label, panel, field] of [
     await page.goto("/");
     const prompt = page.getByLabel("Drawing and location");
     await prompt.fill("a fox in Sopron, running, 12 km");
-    const shortcut = page.getByRole("button", { name: label, exact: true });
-    await shortcut.focus();
-    await shortcut.press("Enter");
-
-    await expect(page.locator(panel)).toHaveAttribute("open", "");
-    await expect(page.locator(`${panel} > summary`)).toBeFocused();
-    await expect(page.locator(field)).toBeVisible();
+    await page.getByRole("radio", { name: label, exact: true }).check();
+    await expect(page.locator(".start-panel:visible")).toHaveCount(1);
+    await expect(page.locator(`${panel} ${field}`)).toBeVisible();
+    await expect(prompt).toBeHidden();
+    await page.getByRole("radio", { name: "Describe it" }).check();
     await expect(prompt).toHaveValue("a fox in Sopron, running, 12 km");
     expect(capture.requests).toHaveLength(0);
   });
@@ -246,7 +244,7 @@ test("compact layouts put the planner before the gallery and fit a 320px viewpor
     const example = await page.locator(".studio-art").boundingBox();
     expect(planner.y + planner.height).toBeLessThanOrEqual(example.y);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
-    for (const button of await page.locator(".planner-start-links button").all()) {
+    for (const button of await page.locator(".idea-source label").all()) {
       expect((await button.boundingBox()).height).toBeGreaterThanOrEqual(44);
     }
   }

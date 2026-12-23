@@ -17,11 +17,11 @@ test("the initial HTML is useful to crawlers and survives a JavaScript failure",
 test("robots and the initial HTML lead to the server's drawing pages", async ({ request }) => {
   const robotsResponse = await request.get("/robots.txt");
   expect(robotsResponse.ok()).toBe(true);
-  expect(await robotsResponse.text()).toContain("Sitemap: https://paceasso.site/sitemap.xml");
+  expect(await robotsResponse.text()).toMatch(/Disallow: \/\?drawing=[\s\S]*Sitemap: https:\/\/paceasso\.site\/sitemap\.xml/);
 
   const html = await (await request.get("/")).text();
   expect(html).toContain('href="/drawings"');
-  expect(html).toContain('href="/rajzok"');
+  expect(html).toContain('<html lang="en"');
   const image = html.match(/property="og:image" content="https:\/\/paceasso\.site([^"]+)"/)[1];
   expect((await request.get(image)).headers()["content-type"]).toBe("image/png");
 });

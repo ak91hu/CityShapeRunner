@@ -1,4 +1,6 @@
 User-agent: *
 Allow: /
+# Opening a drawing in the planner calculates its route.
+Disallow: /?drawing=
 
 Sitemap: https://paceasso.site/sitemap.xml

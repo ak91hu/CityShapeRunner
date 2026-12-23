@@ -206,7 +206,7 @@ latency results do not predict complete production response times.
 
 Without an idea, choose **Find one in my streets**. Prepared cities open at once
 with drawings that their streets already hold: each was routed on connected
-streets, passed every quality check and was recognised from its line alone.
+streets, passed every quality check and an AI checked that its line looks like the drawing.
 Creating one routes and checks it again, and each has a public page in English
 (`/drawings`) and Hungarian (`/rajzok`) that can be shared with a picture. With
 `SHAPE_GRAPH_ENABLED=true` any other place can be searched live. See the
@@ -381,7 +381,7 @@ when their detail needs more road-network resolution. They are starting points,
 not guarantees: the result still depends on local connectivity, access rules,
 and route-provider coverage. Cat, dog, bird, and bat now have separate
 route-readable outlines and distinct catalog markers. A rotation-, scale-,
-start-, and direction-independent audit checks every pair in the 210-template
+start-, and direction-independent audit checks every pair in the 214-template
 registry; see the [shape-template research and uniqueness guard](docs/skills/shape-template-uniqueness.md).
 
 The structured city picker follows the [KSH 2025 list of Hungary's 50 largest

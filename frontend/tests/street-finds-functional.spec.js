@@ -100,9 +100,8 @@ test("a copied link opens the same drawing for someone else", async ({ page }) =
   await expect(page.getByText("Link copied.")).toBeVisible();
 
   await page.goto(await page.evaluate(() => window.copiedLink));
-  await expect(page.getByRole("heading", { name: "Someone found a swan in the streets of Szeged" })).toBeVisible();
-  await page.getByRole("button", { name: "Create this route" }).click();
   await expect(page.locator("#route-result")).toBeVisible();
+  expect(generation.requests).toHaveLength(1);
   expect(generation.requests[0].map_placement).toEqual(report.finds[0].placement);
 });
 
@@ -154,7 +153,7 @@ test("the street search reflows at 320 CSS pixels", async ({ page }) => {
 
 const ready = (shape, label, city) => ({
   ...find(shape, label, true), sport: "run", seen_as: shape, away_km: null,
-  page: `/drawings/pecs/${shape}-10-6-km`, label_hu: { cat: "macska", heart: "szív" }[shape], ...(city ? { city } : {}),
+  page: `/drawings/pecs/${shape}-10-6-km`, ...(city ? { city } : {}),
 });
 
 async function mockCatalog(page, catalog) {
@@ -182,7 +181,7 @@ test("a small server offers its prepared cities and checked drawings", async ({ 
   await page.getByRole("button", { name: "Szeged", exact: true }).click();
   await expect(page.getByRole("heading", { name: "1 drawing found near Szeged" })).toBeFocused();
   expect(searches).toEqual([{ place: "Szeged", sport: "run", distance_km: 10 }]);
-  await expect(page.getByText("Checked on connected streets, and recognised by an AI from the line alone.")).toBeVisible();
+  await expect(page.getByText("Checked on connected streets, and compared with the drawing by an AI.")).toBeVisible();
   await page.getByRole("button", { name: "Create route: Heart, 10.6 km" }).click();
   await expect(page.locator("#route-result")).toBeVisible();
   expect(generation.requests[0].map_placement).toEqual(report.finds[0].placement);
@@ -216,7 +215,7 @@ test("ready drawings and their search are on the first screen", async ({ page })
 
 test.describe("a Hungarian visitor", () => {
   test.use({ locale: "hu-HU" });
-  test("reads about the ready drawings in Hungarian", async ({ page }) => {
+  test("gets the same English page as everyone", async ({ page }) => {
     await mockCatalog(page, {
       anywhere: false,
       cities: [{ name: "Pécs", finds: 1200 }],
@@ -224,10 +223,9 @@ test.describe("a Hungarian visitor", () => {
     });
     await page.goto("/");
     const strip = page.locator(".ready-drawings");
-    await expect(strip).toHaveAttribute("lang", "hu");
-    await expect(strip.getByRole("heading", { level: 2 })).toHaveText(/^1\s200 kész GPS.rajz vár rád$/);
-    await expect(strip.getByRole("link", { name: /^macska/i })).toHaveAttribute("href", "/rajzok/pecs/cat-10-6-km");
-    await expect(strip.getByRole("link", { name: /Mind a/ })).toHaveAttribute("href", "/rajzok");
+    await expect(strip.getByRole("heading", { level: 2 })).toHaveText("1,200 ready-made GPS drawings");
+    await expect(strip.getByRole("link", { name: /^Cat/ })).toHaveAttribute("href", "/drawings/pecs/cat-10-6-km");
+    await expect(page.locator('a[href^="/rajzok"]')).toHaveCount(0);
   });
 });
 
@@ -318,6 +316,15 @@ test("a late or replaced location never renames the results on screen", async ({
   expect(generation.requests[0].intent_override.city).toBe("the chosen area");
 });
 
+test("a shared drawing that cannot be routed stays one press away", async ({ page }) => {
+  await page.route("**/generate*", (route) => route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ detail: "Busy" }) }));
+  await page.goto("/?drawing=swan&at=46.2551,20.1489&size=2251&turn=350&km=10&sport=run&place=Szeged");
+  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your drawing: swan in Szeged" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Create this route" })).toBeEnabled();
+  await expect(page.locator(".ready-drawings")).toHaveCount(0);
+});
+
 test("a server without any drawings hides the search but still opens shared ones", async ({ page }) => {
   await mockCatalog(page, { anywhere: false, cities: [], featured: [] });
   const generation = await mockGeneration(page);
@@ -326,9 +333,6 @@ test("a server without any drawings hides the search but still opens shared ones
   await expect(page.getByRole("radio", { name: "Find one in my streets" })).toHaveCount(0);
 
   await page.goto("/?drawing=swan&at=46.2551,20.1489&size=2251&turn=350&km=10&sport=run&place=Szeged");
-  await expect(page.getByRole("heading", { name: "Someone found a swan in the streets of Szeged" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Look in these streets" })).toBeHidden();
-  await page.getByRole("button", { name: "Create this route" }).click();
   await expect(page.locator("#route-result")).toBeVisible();
   expect(generation.requests).toHaveLength(1);
 });

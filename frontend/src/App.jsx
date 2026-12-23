@@ -24,7 +24,7 @@ import {
 import RouteSetupPanel from "./RouteSetupPanel.jsx";
 import GroupWorkspace from "./GroupWorkspace.jsx";
 import StreetFinds, { EMPTY_STREET_SEARCH, ReadyDrawings } from "./StreetFinds.jsx";
-import { parseFindLink } from "./streetFinds.js";
+import { findRequest, parseFindLink } from "./streetFinds.js";
 import WaitingSketchGame from "./WaitingSketchGame.jsx";
 import WaitingRunnerGame from "./WaitingRunnerGame.jsx";
 import { shuffled } from "./inspiration.js";
@@ -213,8 +213,14 @@ const HUNGARIAN_SHAPE_IDEAS = [
   { glyph: "⛩️", label: "Folk gate", category: "Hungarian ideas", prompt: "a folk gate bike route in Szentendre, about 30 km" },
 ];
 
-const HUNGARIAN_VISITOR = typeof navigator !== "undefined" && /^hu\b/i.test(navigator.language ?? "");
-const READY_PAGES = HUNGARIAN_VISITOR ? "/rajzok" : "/drawings";
+// Every way to start a drawing: its name, and the heading and help shown once chosen.
+const START_WAYS = {
+  describe: ["Describe it", "Describe your route", "Include the drawing, city, activity, and approximate distance in one sentence."],
+  fields: ["Suggest a shape", "Choose city, activity, and distance", "We’ll suggest a shape that suits your route."],
+  map: ["Place on map", "Place a shape on the map", "Choose an outline, then move, size, and rotate it before routing."],
+  image: ["Use image link", "Use an image link", "Let AI turn any supported image into GPS art for your city."],
+  streets: ["Find one in my streets", "See what your streets draw", "Every street network hides different drawings. Tell us where you go, and we’ll find the ones that already fit."],
+};
 const QUICK_IDEAS = [...CORE_IDEAS, ...ADDITIONAL_SHAPE_IDEAS, ...HUNGARIAN_SHAPE_IDEAS];
 // Choose once per page, including React's development remounts and fast reloads.
 const INITIAL_EXAMPLE_PROMPT = (() => {
@@ -4804,10 +4810,6 @@ export default function App() {
   const promptRef = useRef(null);
   const focusedPromptNodesRef = useRef(new WeakSet());
   const reviewHeadingRef = useRef(null);
-  const alternateStartsRef = useRef(null);
-  const mapStartRef = useRef(null);
-  const fieldsStartRef = useRef(null);
-  const imageStartRef = useRef(null);
   const setPromptRef = useCallback((node) => {
     promptRef.current = node;
     // React's development checks can attach the same ref twice. Never take
@@ -4959,16 +4961,6 @@ export default function App() {
     setPrompt(idea.prompt);
     setPromptError("");
     window.requestAnimationFrame(() => promptRef.current?.focus());
-  }
-
-  function openStartPanel(panelRef) {
-    if (!alternateStartsRef.current || !panelRef.current) return;
-    alternateStartsRef.current.open = true;
-    panelRef.current.open = true;
-    window.requestAnimationFrame(() => {
-      panelRef.current?.querySelector("summary")?.focus();
-      panelRef.current?.scrollIntoView({ block: "start", behavior: "auto" });
-    });
   }
 
   async function loadMapPlacementTemplates() {
@@ -5355,14 +5347,24 @@ export default function App() {
     setDownloadNotice(`${extension.toUpperCase()} download started.`);
   }
 
-  const searchingStreets = plannerStep === "idea" && ideaSource === "streets"
-    && Boolean(streetsSearchable || sharedFind);
+  const startWay = plannerStep !== "idea" || (ideaSource === "streets" && !streetsSearchable && !sharedFind)
+    ? "describe" : ideaSource;
+  const searchingStreets = startWay === "streets";
 
   function createFind(findPrompt, payload) {
     setPrompt(findPrompt);
     setPromptError("");
     generate(findPrompt, buildPlanningPayload(payload, { includeStartConstraints: false }));
   }
+
+  // A drawing's link opens its finished route; the button for it stays if that fails or is cancelled.
+  useEffect(() => {
+    if (!sharedFind) return undefined;
+    const { prompt: findPrompt, payload } = findRequest(sharedFind);
+    const timer = window.setTimeout(() => createFind(findPrompt, payload), 0);
+    return () => window.clearTimeout(timer);
+    // Only once, when the link is opened.
+  }, []);
 
   const plannerActions = (
     <div className="prompt-actions">
@@ -5403,6 +5405,16 @@ export default function App() {
         </button>
       )}
     </div>
+  );
+
+  const planningModeSwitch = (
+    <fieldset className="planning-mode">
+      <legend>Planning mode</legend>
+      <div>
+        <label><input type="radio" name="planning-mode" value="personal" checked={planningMode === "personal"} onChange={() => changePlanningMode("personal")} />Personal</label>
+        <label><input type="radio" name="planning-mode" value="group" checked={planningMode === "group"} onChange={() => changePlanningMode("group")} />Group</label>
+      </div>
+    </fieldset>
   );
 
   const { minimum: minimumDistance, maximum: maximumDistance, activity: activityLabel } =
@@ -5446,7 +5458,7 @@ export default function App() {
           >
             Gallery
           </a>
-          <a href={READY_PAGES}>Ready routes</a>
+          <a href="/drawings">Ready drawings</a>
           {result && !loading && (
             <a
               href="#route-result"
@@ -5493,21 +5505,12 @@ export default function App() {
             </div>
           </section>
         )}
-        <fieldset className="planning-mode">
-          <legend>Planning mode</legend>
-          <div>
-            <label><input type="radio" name="planning-mode" value="personal" checked={planningMode === "personal"} onChange={() => changePlanningMode("personal")} />Personal</label>
-            <label><input type="radio" name="planning-mode" value="group" checked={planningMode === "group"} onChange={() => changePlanningMode("group")} />Group</label>
-          </div>
-        </fieldset>
         {appView === "planner" && !loading && plannerStep !== "result" && (
         <>
-        {plannerStep === "idea" && planningMode === "personal" && (
+        {plannerStep === "idea" && planningMode === "personal" && !sharedFind && (
           <ReadyDrawings
             items={streetCatalog.featured}
             cities={streetCatalog.cities}
-            pages={READY_PAGES}
-            hungarian={HUNGARIAN_VISITOR}
           />
         )}
         <section
@@ -5516,11 +5519,12 @@ export default function App() {
           aria-labelledby="designer-title"
         >
           <div className="planner-intro">
+            {planningModeSwitch}
             <h1 id="designer-title">{planningMode === "group" ? "Create a drawing with your group." : "Create GPS art on real streets."}</h1>
             <p className="planner-intro-copy">
               {planningMode === "group"
                 ? "Plan one connected street drawing, then assign distances that fit your group and combine the recorded outings. The route distance below is for the whole drawing."
-                : "Describe your own drawing and get a GPX that follows connected streets."}
+                : "Choose how to start. You get a GPX that follows connected streets."}
             </p>
             {planningMode === "group" && <a className="button button--secondary" href="#group-event-resume">Open a saved event</a>}
           </div>
@@ -5538,32 +5542,31 @@ export default function App() {
               </li>
               <li><strong>3</strong><span>{planningMode === "group" ? "Choose and assign sections" : "Choose and download"}</span></li>
             </ol>
-            <div className="card-heading">
-              <div>
-                <h2 ref={reviewHeadingRef} tabIndex={-1}>{plannerStep === "review" ? "Check your request" : searchingStreets ? (streetsSearchable ? "See what your streets draw" : "Open a shared drawing") : "Describe your route"}</h2>
-                <p>
-                  {plannerStep === "review"
-                    ? "Confirm the essentials, then add any optional route preferences."
-                    : searchingStreets
-                      ? (streetsSearchable
-                        ? "Every street network hides different drawings. Tell us where you go, and we’ll find the ones that already fit."
-                        : "Create the same street drawing as the person who sent you the link.")
-                      : "Include the drawing, city, activity, and approximate distance in one sentence."}
-                </p>
-              </div>
-            </div>
-
-            {plannerStep === "idea" && (streetsSearchable || sharedFind) && (
+            {plannerStep === "idea" && (
               <fieldset className="idea-source">
                 <legend className="sr-only">How do you want to start?</legend>
-                {[["describe", "I have an idea"], ["streets", streetsSearchable ? "Find one in my streets" : "Shared drawing"]].map(([value, label]) => (
-                  <label key={value}>
-                    <input type="radio" name="idea-source" value={value} checked={ideaSource === value} onChange={() => setIdeaSource(value)} />
-                    <span>{label}</span>
+                {Object.entries(START_WAYS).filter(([way]) => way !== "streets" || streetsSearchable || sharedFind).map(([way, [label]]) => (
+                  <label key={way}>
+                    <input type="radio" name="idea-source" value={way} checked={startWay === way} onChange={() => {
+                      setIdeaSource(way);
+                      if (way === "map") loadMapPlacementTemplates();
+                    }} />
+                    <span>{way === "streets" && !streetsSearchable ? "Shared drawing" : label}</span>
                   </label>
                 ))}
               </fieldset>
             )}
+
+            <div className="card-heading">
+              <h2 ref={reviewHeadingRef} tabIndex={-1}>{plannerStep === "review" ? "Check your request" : searchingStreets && !streetsSearchable ? "Open a shared drawing" : START_WAYS[startWay][1]}</h2>
+              <p>
+                {plannerStep === "review"
+                  ? "Confirm the essentials, then add any optional route preferences."
+                  : searchingStreets && !streetsSearchable
+                    ? "Create the same street drawing as the person who sent you the link."
+                    : START_WAYS[startWay][2]}
+              </p>
+            </div>
 
             <div hidden={!searchingStreets}>
               <StreetFinds
@@ -5580,10 +5583,9 @@ export default function App() {
                 }}
               />
             </div>
-            <div hidden={searchingStreets}>
-
-            <form onSubmit={handleSubmit} noValidate>
+            <form onSubmit={handleSubmit} hidden={startWay !== "describe"} noValidate>
               <div className="planner-idea-step" hidden={plannerStep !== "idea"}>
+              <div className="planner-idea-request">
               <label className="field-label" htmlFor="route-prompt">
                 Drawing and location
               </label>
@@ -5646,26 +5648,10 @@ export default function App() {
 
               {plannerStep === "idea" && plannerActions}
 
-            {plannerStep === "idea" && (
-              <div className="planner-start-links" role="group" aria-label="Choose how to start">
-                <p>Or start another way</p>
-                <div>
-                  {[
-                    ["Suggest a shape", "planner-start-fields", fieldsStartRef],
-                    ["Place on map", "planner-start-map", mapStartRef],
-                    ["Use image link", "planner-start-image", imageStartRef],
-                  ].map(([label, target, panelRef]) => (
-                    <button key={target} type="button" aria-controls={target} onClick={() => openStartPanel(panelRef)}>
-                      {label}<span aria-hidden="true">↓</span>
-                    </button>
-                  ))}
-                </div>
               </div>
-            )}
-
+              <div className="planner-idea-help">
               <fieldset className="idea-picker">
                 <legend>Example requests <span className="optional-label">Optional</span></legend>
-                <p className="field-help idea-example-help">Examples include a place, activity, and distance. Edit the sentence above to make it yours.</p>
                 <div className="idea-list">
                   {ideaDeck.slice(0, 6).map((idea) => (
                     <button
@@ -5784,6 +5770,7 @@ export default function App() {
                 </div>}
               </details>
               </div>
+              </div>
 
               {plannerStep === "review" && (
                 <section className="request-review-card" aria-labelledby="request-review-title">
@@ -5869,32 +5856,7 @@ export default function App() {
               {plannerStep === "review" && plannerActions}
             </form>
 
-            {plannerStep === "idea" && (
-            <details className="alternate-starts-panel" ref={alternateStartsRef}>
-              <summary className="alternate-starts-heading">
-                <span>
-                  <strong>Other ways to start</strong>
-                  <small>Place a shape yourself, use separate fields, or begin with an image.</small>
-                </span>
-                <b aria-hidden="true">+</b>
-              </summary>
-              <div className="alternate-start-options">
-
-            <details
-              className="map-placement-panel"
-              id="planner-start-map"
-              ref={mapStartRef}
-              onToggle={(event) => {
-                if (event.currentTarget.open) loadMapPlacementTemplates();
-              }}
-            >
-              <summary>
-                <span>
-                  <strong>Place a shape on the map</strong>
-                  <small>Choose an outline, then move, size, and rotate it before routing.</small>
-                </span>
-                <b aria-hidden="true">+</b>
-              </summary>
+            <div className="start-panel map-placement-panel" id="planner-start-map" hidden={startWay !== "map"}>
               <form className="map-placement-form" onSubmit={openMapPlacement} noValidate>
                 <div className="map-placement-fields">
                   <div className="field">
@@ -5999,16 +5961,9 @@ export default function App() {
                   </p>
                 )}
               </form>
-            </details>
+            </div>
 
-            <details className="suggest-panel" id="planner-start-fields" ref={fieldsStartRef}>
-              <summary>
-                <span>
-                  <strong>Choose city, activity, and distance</strong>
-                  <small>We’ll suggest a shape that suits your route.</small>
-                </span>
-                <b aria-hidden="true">+</b>
-              </summary>
+            <div className="start-panel suggest-panel" id="planner-start-fields" hidden={startWay !== "fields"}>
               <form className="suggest-form" onSubmit={handleSuggest} noValidate>
                 <div className="suggest-fields">
                   <div className="field">
@@ -6175,16 +6130,9 @@ export default function App() {
                   </button>
                 </div>
               </form>
-            </details>
+            </div>
 
-            <details className="image-reference-panel" id="planner-start-image" ref={imageStartRef}>
-              <summary>
-                <span>
-                  <strong>Use an image link</strong>
-                  <small>Let AI turn any supported image into GPS art for your city.</small>
-                </span>
-                <b aria-hidden="true">+</b>
-              </summary>
+            <div className="start-panel image-reference-panel" id="planner-start-image" hidden={startWay !== "image"}>
               <form className="image-reference-form" onSubmit={handleImageImport} noValidate>
                 <label className="image-url-field" htmlFor="image-reference-url">
                   <span>Direct image URL</span>
@@ -6280,7 +6228,8 @@ export default function App() {
                   </p>
                 )}
               </form>
-            </details>
+            </div>
+            {["fields", "map", "image"].includes(startWay) && (
               <div className="alternate-route-setup">
                 <RouteSetupPanel
                   loading={loading}
@@ -6299,10 +6248,7 @@ export default function App() {
                   onStartModeChange={changeStartMode}
                 />
               </div>
-              </div>
-            </details>
             )}
-            </div>
           </div>
 
             <figure className="studio-art" aria-labelledby="studio-example-title">
@@ -6407,6 +6353,7 @@ export default function App() {
         {result && (
           // Keep candidate selection and unfinished edits when switching views.
           <div hidden={appView !== "planner" || plannerStep !== "result"}>
+            {planningModeSwitch}
             <ResultPanel
               result={result}
               active={appView === "planner" && plannerStep === "result"}
@@ -6433,7 +6380,7 @@ export default function App() {
       </main>
 
       <footer>
-        <p>© Paceasso · <a href="/drawings">Ready drawings by city</a> · <a href="/rajzok" hrefLang="hu" lang="hu">Kész rajzok magyarul</a></p>
+        <p>© Paceasso · <a href="/drawings">Ready drawings by city</a></p>
       </footer>
       {following && (
         <Suspense fallback={null}>

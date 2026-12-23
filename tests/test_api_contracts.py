@@ -394,7 +394,7 @@ def test_shape_placement_endpoints_expose_normalised_map_geometry() -> None:
         )
 
     assert catalogue.status_code == 200
-    assert catalogue.json()["count"] == 210
+    assert catalogue.json()["count"] == 214
     assert {item["id"] for item in catalogue.json()["shapes"]} >= {
         "heart",
         "star",

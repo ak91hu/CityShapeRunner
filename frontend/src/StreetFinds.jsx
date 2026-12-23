@@ -36,45 +36,28 @@ function findOf(item, sport, place) {
   };
 }
 
-const READY_TEXT = {
-  en: {
-    title: (total) => `${total} ready-made GPS drawings`,
-    lead: (places) => `Pick one, download the GPX, and go. They wait in ${places} places, already checked on connected streets.`,
-    field: "City or drawing", hint: "e.g. Budapest or heart", search: "Search", places: "Most drawings",
-    all: (total) => `Browse all ${total} drawings`, own: "Create your own drawing", km: (km) => `${km}\u00a0km`,
-  },
-  hu: {
-    title: (total) => `${total} kész GPS‑rajz vár rád`,
-    lead: (places) => `Válassz egyet, töltsd le a GPX-et, és indulhatsz. ${places} településen, összefüggő utcákon ellenőrizve.`,
-    field: "Település vagy rajz", hint: "pl. Szeged vagy szív", search: "Keresés", places: "Itt van a legtöbb",
-    all: (total) => `Mind a ${total} rajz`, own: "Saját rajzot tervezek (angolul)", km: (km) => `${String(km).replace(".", ",")}\u00a0km`,
-  },
-};
-
 /** The prepared drawings come first: most visitors want to run one, not to design one. */
-export function ReadyDrawings({ items, cities, pages, hungarian }) {
+export function ReadyDrawings({ items, cities }) {
   if (items.length === 0) return null;
-  const language = hungarian ? "hu" : "en";
-  const text = READY_TEXT[language];
-  const total = cities.reduce((sum, { finds }) => sum + finds, 0).toLocaleString(language, { useGrouping: "always" });
+  const total = cities.reduce((sum, { finds }) => sum + finds, 0).toLocaleString("en");
   const popular = [...cities].sort((a, b) => b.finds - a.finds).slice(0, FIRST_CITIES);
   return (
-    <section className="ready-drawings" aria-labelledby="ready-drawings-title" lang={language}>
+    <section className="ready-drawings" aria-labelledby="ready-drawings-title">
       <div className="ready-drawings-start">
-        <h2 id="ready-drawings-title">{text.title(total)}</h2>
-        <p>{text.lead(cities.length)}</p>
-        <form action={pages} role="search">
-          <label htmlFor="ready-place">{text.field}</label>
+        <h2 id="ready-drawings-title">{total} ready-made GPS drawings</h2>
+        <p>Pick one, download the GPX, and go. They wait in {cities.length} places, already checked on connected streets.</p>
+        <form action="/drawings" role="search">
+          <label htmlFor="ready-place">City or drawing</label>
           <div>
-            <input id="ready-place" type="search" name="q" list="ready-places" maxLength={60} placeholder={text.hint} required />
-            <button type="submit" className="button button--primary">{text.search}</button>
+            <input id="ready-place" type="search" name="q" list="ready-places" maxLength={60} placeholder="e.g. Budapest or heart" required />
+            <button type="submit" className="button button--primary">Search</button>
           </div>
           <datalist id="ready-places">{cities.map(({ name }) => <option key={name} value={name} />)}</datalist>
         </form>
-        <h3>{text.places}</h3>
+        <h3>Most drawings</h3>
         <ul className="ready-drawings-places">
           {popular.map(({ name, finds }) => (
-            <li key={name}><a href={`${pages}?q=${encodeURIComponent(name)}`}>{name} <small>{finds}</small></a></li>
+            <li key={name}><a href={`/drawings?q=${encodeURIComponent(name)}`}>{name} <small>{finds}</small></a></li>
           ))}
         </ul>
       </div>
@@ -82,17 +65,17 @@ export function ReadyDrawings({ items, cities, pages, hungarian }) {
         <ul>
           {items.map((item) => (
             <li key={item.page}>
-              <a href={item.page.replace("/drawings", pages)}>
+              <a href={item.page}>
                 <FindPreview outline={item.outline} streets={item.street_preview} />
-                <strong>{hungarian ? item.label_hu : item.label}</strong>
-                <span>{item.city}, {text.km(item.distance_km)}</span>
+                <strong>{item.label}</strong>
+                <span>{item.city}, {item.distance_km}&nbsp;km</span>
               </a>
             </li>
           ))}
         </ul>
         <div className="ready-drawings-next">
-          <a className="button button--primary" href={pages}>{text.all(total)}</a>
-          <a className="button button--secondary" href="#own-drawing">{text.own}</a>
+          <a className="button button--primary" href="/drawings">Browse all {total} drawings</a>
+          <a className="button button--secondary" href="#own-drawing">Create your own drawing</a>
         </div>
       </div>
     </section>
@@ -280,8 +263,8 @@ export default function StreetFinds({
       {sharedFind && (
         <section className="find-shared" aria-labelledby="find-shared-title">
           <h3 id="find-shared-title">
-            Someone found a {sharedFind.shape.replaceAll("_", " ")}
-            {sharedFind.place ? ` in the streets of ${sharedFind.place}` : " in these streets"}
+            Your drawing: {sharedFind.shape.replaceAll("_", " ")}
+            {sharedFind.place ? ` in ${sharedFind.place}` : ""}
           </h3>
           <p>
             About {sharedFind.distanceKm} km, {sharedFind.sport === "bike" ? "cycling" : "running"}.
@@ -398,7 +381,7 @@ export default function StreetFinds({
           <p className="field-help">
             {report.ready
               ? report.finds.length > 0
-                ? "Checked on connected streets, and recognised by an AI from the line alone."
+                ? "Checked on connected streets, and compared with the drawing by an AI."
                 : "You can still describe a drawing for this place, or look at a city we have prepared."
               : report.finds.length > 0
               ? `We compared ${report.shapes_tested} drawings in ${report.placements_tested.toLocaleString("en")} positions. These are previews: the final route is checked on connected streets before you can download it.`

@@ -7,12 +7,8 @@ import {
   reviewAndFindRoutes,
 } from "./support/functional-fixtures.js";
 
-async function openOtherWays(page) {
-  const panel = page.locator(".alternate-starts-panel");
-  if (!(await panel.evaluate((element) => element.open))) {
-    await panel.getByText("Other ways to start", { exact: true }).click();
-  }
-  return panel;
+async function startWith(page, way) {
+  await page.getByRole("radio", { name: way, exact: true }).check();
 }
 
 async function expectPreservedPrompt(page, value) {
@@ -62,13 +58,9 @@ test("the planner uses a compact responsive layout with optional panels collapse
 }) => {
   await page.goto("/");
 
-  await expect(page.locator(".image-reference-panel")).not.toHaveAttribute("open", "");
-  await expect(page.locator(".suggest-panel")).not.toHaveAttribute("open", "");
-  await expect(page.locator(".map-placement-panel")).not.toHaveAttribute("open", "");
-  await expect(page.locator(".route-setup-panel")).not.toHaveAttribute("open", "");
-  await expect(page.locator(".alternate-starts-panel")).not.toHaveAttribute("open", "");
-  await expect(page.getByText("Other ways to start")).toBeVisible();
-  const spacing = await page.locator(".generator-stage").evaluate((element) => {
+  await expect(page.locator(".start-panel:visible")).toHaveCount(0);
+  await expect(page.locator(".route-setup-panel")).toHaveCount(0);
+  const spacing = await page.locator(".planner-idea-step").evaluate((element) => {
     const style = getComputedStyle(element);
     return {
       columnGap: Number.parseFloat(style.columnGap),
@@ -144,59 +136,24 @@ test("the header mark and favicon share one scalable route identity", async ({ p
   expect(favicon.match(/<circle\b/g)).toHaveLength(2);
 });
 
-test("alternative starts keep visual, DOM, and keyboard order aligned", async ({ page }) => {
+test("one row of choices shows a single way to start at a time", async ({ page }) => {
   await page.goto("/");
-  await openOtherWays(page);
-
+  const ways = page.getByRole("group", { name: "How do you want to start?" }).getByRole("radio");
   const prompt = page.getByLabel("Drawing and location");
   const initialPrompt = await prompt.inputValue();
-  const mapPanel = page.locator(".map-placement-panel");
-  const simplePanel = page.locator(".suggest-panel");
-  const imagePanel = page.locator(".image-reference-panel");
-  const mapSummary = mapPanel.locator(":scope > summary");
-  const simpleSummary = simplePanel.locator(":scope > summary");
-  const imageSummary = imagePanel.locator(":scope > summary");
-  const domOrder = await page.evaluate(() => {
-    const map = document.querySelector(".map-placement-panel");
-    const simple = document.querySelector(".suggest-panel");
-    const image = document.querySelector(".image-reference-panel");
-    return Boolean(
-      map
-        && simple
-        && (map.compareDocumentPosition(simple) & Node.DOCUMENT_POSITION_FOLLOWING)
-        &&
-      simple
-        && image
-        && (simple.compareDocumentPosition(image) & Node.DOCUMENT_POSITION_FOLLOWING),
-    );
-  });
-  expect(domOrder).toBe(true);
+  await expect(page.locator(".designer-card .start-panel:visible")).toHaveCount(0);
 
-  const mapBox = await mapPanel.boundingBox();
-  const simpleBox = await simplePanel.boundingBox();
-  const imageBox = await imagePanel.boundingBox();
-  expect(mapBox).not.toBeNull();
-  expect(simpleBox).not.toBeNull();
-  expect(imageBox).not.toBeNull();
-  expect(mapBox.y).toBeLessThan(simpleBox.y);
-  expect(simpleBox.y).toBeLessThan(imageBox.y);
-
-  await mapSummary.focus();
-  await expect(mapSummary).toBeFocused();
-  await page.keyboard.press("Tab");
-  await expect(simpleSummary).toBeFocused();
-  await page.keyboard.press("Shift+Tab");
-  await expect(mapSummary).toBeFocused();
-  await simpleSummary.focus();
-  await expect(simpleSummary).toBeFocused();
-  await page.keyboard.press("Tab");
-  await expect(imageSummary).toBeFocused();
-
-  await simpleSummary.click();
-  await expect(page.getByLabel("City", { exact: true })).toBeVisible();
-  await simpleSummary.click();
-  await imageSummary.click();
-  await expect(page.getByLabel("Direct image URL")).toBeVisible();
+  await ways.nth(0).focus();
+  for (const [name, field] of [
+    ["Suggest a shape", "City"], ["Place on map", "Shape"], ["Use image link", "Direct image URL"],
+  ]) {
+    await page.keyboard.press("ArrowRight");
+    await expect(page.getByRole("radio", { name, exact: true })).toBeChecked();
+    await expect(page.locator(".designer-card .start-panel:visible")).toHaveCount(1);
+    await expect(page.locator(".start-panel:visible").getByLabel(field, { exact: true })).toBeVisible();
+    await expect(prompt).toBeHidden();
+  }
+  await startWith(page, "Describe it");
   await expect(prompt).toHaveValue(initialPrompt);
   await expect(page.locator(".result, .loading-card")).toHaveCount(0);
 });
@@ -240,8 +197,7 @@ test("a selected shape can be positioned on the map before street fitting", asyn
   const capture = await mockGeneration(page);
   await page.goto("/");
 
-  await openOtherWays(page);
-  await page.getByText("Place a shape on the map").click();
+  await startWith(page, "Place on map");
   const mapPanel = page.locator(".map-placement-panel");
   await mapPanel.getByLabel("Shape").selectOption("star");
   await mapPanel.getByLabel("Target distance", { exact: true }).fill("12");
@@ -282,8 +238,8 @@ test("primary planner controls keep a 44 pixel activation floor", async ({ page 
     ".site-header nav a",
     ".idea-chip",
     ".generate-button",
-    ".suggest-panel > summary",
-    ".image-reference-panel > summary",
+    ".idea-source label",
+    ".planning-mode label",
   ].join(", "));
   const visibleBoxes = [];
   for (const control of await controls.all()) {
@@ -456,7 +412,7 @@ test("route setup sends an address, first heading, and street priorities", async
 
 test("route setup is organized into clear steps and can be reset", async ({ page }) => {
   await page.goto("/");
-  await openOtherWays(page);
+  await startWith(page, "Suggest a shape");
 
   const panel = page.locator(".route-setup-panel");
   await panel.getByText("Route setup", { exact: true }).click();
@@ -486,7 +442,7 @@ test("route setup is organized into clear steps and can be reset", async ({ page
 test("route setup also reaches structured route suggestions", async ({ page }) => {
   const capture = await mockGeneration(page);
   await page.goto("/");
-  await openOtherWays(page);
+  await startWith(page, "Suggest a shape");
 
   const setup = page.locator(".route-setup-panel");
   await setup.getByText("Route setup", { exact: true }).click();
@@ -494,7 +450,6 @@ test("route setup also reaches structured route suggestions", async ({ page }) =
   await setup.getByRole("checkbox", { name: "Avoid fords" }).check();
 
   const suggestion = page.locator(".suggest-panel");
-  await suggestion.getByText("Choose city, activity, and distance").click();
   await suggestion.getByLabel("City", { exact: true }).selectOption("Győr");
   await suggestion.getByRole("radio", { name: "Running" }).check();
   await suggestion.getByLabel("Distance", { exact: true }).fill("12");
@@ -582,9 +537,8 @@ test("a supported image link can generate an AI route in a selected city", async
   const capture = await mockGeneration(page);
   await page.goto("/");
 
-  await openOtherWays(page);
+  await startWith(page, "Use image link");
   const imagePanel = page.locator(".image-reference-panel");
-  await imagePanel.getByText("Use an image link").click();
   await imagePanel.getByLabel("Direct image URL").fill(
     "https://www.premiumsvg.com/wimg1/mug-icon.webp",
   );
@@ -642,8 +596,7 @@ test("correcting a malformed route idea clears its error before submission", asy
 
 test("running suggestions enforce both ends of the supported distance range", async ({ page }) => {
   await page.goto("/");
-  await openOtherWays(page);
-  await page.getByText("Choose city, activity, and distance").click();
+  await startWith(page, "Suggest a shape");
   const distance = page.getByLabel("Distance", { exact: true });
 
   await expect(page.locator("#suggest-distance-help")).toHaveText("3 to 60 km for running.");
@@ -659,8 +612,7 @@ test("running suggestions enforce both ends of the supported distance range", as
 test("suggestion distance distinguishes missing and fractional values", async ({ page }) => {
   const capture = await mockGeneration(page);
   await page.goto("/");
-  await openOtherWays(page);
-  await page.getByText("Choose city, activity, and distance").click();
+  await startWith(page, "Suggest a shape");
   const distance = page.getByLabel("Distance", { exact: true });
 
   await distance.fill("");
@@ -682,8 +634,7 @@ test("a valid structured suggestion submits the selected city, activity, and dis
 }) => {
   const capture = await mockGeneration(page);
   await page.goto("/");
-  await openOtherWays(page);
-  await page.getByText("Choose city, activity, and distance").click();
+  await startWith(page, "Suggest a shape");
   await page.getByLabel("City", { exact: true }).selectOption("Győr");
   await page.getByRole("radio", { name: "Running" }).check();
   await page.getByLabel("Distance", { exact: true }).fill("12");
@@ -703,8 +654,7 @@ test("the major-city list submits a new Hungarian city without manual prompt edi
 }) => {
   const capture = await mockGeneration(page);
   await page.goto("/");
-  await openOtherWays(page);
-  await page.getByText("Choose city, activity, and distance").click();
+  await startWith(page, "Suggest a shape");
 
   const city = page.getByLabel("City", { exact: true });
   await expect(city.locator("option")).toHaveCount(230);
@@ -725,8 +675,7 @@ test("the major-city list submits a new Hungarian city without manual prompt edi
 test("the expanded Europe group submits a newly catalogued accented destination", async ({ page }) => {
   const capture = await mockGeneration(page);
   await page.goto("/");
-  await openOtherWays(page);
-  await page.getByText("Choose city, activity, and distance").click();
+  await startWith(page, "Suggest a shape");
 
   const city = page.getByLabel("City", { exact: true });
   await expect(city.locator('optgroup[label="Europe"] option')).toHaveCount(136);
@@ -748,8 +697,7 @@ test("the expanded Europe group submits a newly catalogued accented destination"
 test("the Balaton shore group submits a local accented settlement", async ({ page }) => {
   const capture = await mockGeneration(page);
   await page.goto("/");
-  await openOtherWays(page);
-  await page.getByText("Choose city, activity, and distance").click();
+  await startWith(page, "Suggest a shape");
 
   const city = page.getByLabel("City", { exact: true });
   await expect(city.locator('optgroup[label="Lake Balaton shore"] option')).toHaveCount(44);
