@@ -42,7 +42,7 @@ jobs:
           retention-days: 2
           if-no-files-found: error
 
-  towns:
+  deep-towns:
     needs: map
     runs-on: ubuntu-latest
     timeout-minutes: 240
@@ -63,20 +63,19 @@ jobs:
       - name: Search
         run: |
           python -c "import sys; sys.path.insert(0,'search-farm'); import run"
-          for i in 0 1 2 3; do python search-farm/find.py Q.json $((${{ matrix.shard }}*4+i)) 80 420 6 8.5 11.5 15 > log$i.txt 2>&1 & done
+          for i in 0 1 2 3; do python search-farm/deep.py Q.json $((${{ matrix.shard }}*4+i)) 80 600 5 6.5 8.5 11 14 > log$i.txt 2>&1 & done
           wait; cat log?.txt
           ls test-results/street-finds-review | wc -l
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: always()
         with:
-          name: towns-${{ matrix.shard }}
+          name: deeptowns-${{ matrix.shard }}
           path: test-results/street-finds-review/*.json
           retention-days: 7
           if-no-files-found: error
 
-  villages:
-    needs: [map, towns]
-    if: ${{ !cancelled() && needs.map.result == 'success' }}
+  deep-villages:
+    needs: map
     runs-on: ubuntu-latest
     timeout-minutes: 240
     strategy:
@@ -96,13 +95,13 @@ jobs:
       - name: Search
         run: |
           python -c "import sys; sys.path.insert(0,'search-farm'); import run"
-          for i in 0 1 2 3; do python search-farm/find.py V.json $((${{ matrix.shard }}*4+i)) 160 150 4.5 6 8.5 11.5 > log$i.txt 2>&1 & done
+          for i in 0 1 2 3; do python search-farm/deep.py V.json $((${{ matrix.shard }}*4+i)) 160 300 4.4 5.4 6.6 8.2 10.5 > log$i.txt 2>&1 & done
           wait; cat log?.txt
           ls test-results/street-finds-review | wc -l
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: always()
         with:
-          name: villages-${{ matrix.shard }}
+          name: deepvillages-${{ matrix.shard }}
           path: test-results/street-finds-review/*.json
           retention-days: 7
           if-no-files-found: error
