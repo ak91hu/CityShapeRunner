@@ -538,7 +538,7 @@ def street_find_cities() -> dict:
     return {
         "anywhere": get_settings().routing.shape_graph_enabled,
         "cities": ready_finds.cities(),
-        "featured": [_prepared_find(find) for find in ready_finds.featured()],
+        "featured": [{**_prepared_find(find), "label_hu": ready_finds.HUNGARIAN_LABELS.get(find["shape"], "")} for find in ready_finds.featured()],
     }
 
 
@@ -551,7 +551,10 @@ def find_street_drawings(request: StreetFindsRequest) -> dict:
     exportable; ``/generate`` routes and checks the chosen placement again.
     """
 
-    if request.place is not None:
+    known = ready_finds.center_of(request.place) if request.place is not None else None
+    if known is not None:
+        label, center = known
+    elif request.place is not None:
         resolved = geocoder.geocode_point(request.place)
         if resolved is None:
             raise HTTPException(

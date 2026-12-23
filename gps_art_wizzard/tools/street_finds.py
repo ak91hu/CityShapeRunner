@@ -53,7 +53,7 @@ _LEAD_SEPARATION_CELLS = 20
 _COARSE_STEP_CELLS = 6
 # Below this one part of the drawing is lost, so its spare placements are tried.
 _GOOD_PART = 0.7
-_LIKENESS_PARTS = (
+LIKENESS_PARTS = (
     "spatial_similarity", "coverage_similarity", "turning_similarity",
     "landmark_similarity", "reversal_similarity", "length_similarity", "extent_similarity",
 )
@@ -145,21 +145,22 @@ def _direction_cost(graph: street_graph.StreetGraph, center: geo.LatLon, half_m:
         bins = np.rint(angles / math.pi * _BINS).astype(int)[owner] % _BINS
         inside = np.all((cells >= 0) & (cells < size), axis=1)
         squared[bins[inside], cells[inside, 1], cells[inside, 0]] = 0
-    # Exact squared Euclidean distance up to the reach, one axis at a time.
-    for axis in (1, 2):
-        source = np.moveaxis(squared, axis, 0)
-        best = source.copy()
-        for shift in range(1, _REACH_CELLS + 1):
-            np.minimum(best[shift:], source[:-shift] + shift**2, out=best[shift:])
-            np.minimum(best[:-shift], source[shift:] + shift**2, out=best[:-shift])
-        squared = np.moveaxis(best, 0, axis)
-    displacement = 3 * np.minimum(squared / _REACH_CELLS**2, 1.0)
-    cost = np.empty_like(displacement)
+    # Exact squared Euclidean distance up to the reach, one axis at a time and
+    # one direction at a time: whole-volume copies would double the memory.
+    for layer in squared:
+        for source in (layer, layer.T):
+            best = source.copy()
+            for shift in range(1, _REACH_CELLS + 1):
+                np.minimum(best[shift:], source[:-shift] + shift**2, out=best[shift:])
+                np.minimum(best[:-shift], source[shift:] + shift**2, out=best[:-shift])
+            source[:] = best
+        np.minimum(layer / _REACH_CELLS**2, 1.0, out=layer)
+        layer *= 3
+    cost = np.full_like(squared, np.inf)
     for direction in range(_BINS):
-        turn = [0.8 * (1 - abs(math.cos(math.pi * (direction - other) / _BINS))) for other in range(_BINS)]
-        cost[direction] = np.min(
-            displacement + np.asarray(turn, dtype=np.float32)[:, None, None], axis=0,
-        )
+        for other in range(_BINS):
+            turn = np.float32(0.8 * (1 - abs(math.cos(math.pi * (direction - other) / _BINS))))
+            np.minimum(cost[direction], squared[other] + turn, out=cost[direction])
     return cost
 
 
@@ -195,7 +196,7 @@ def _corridor(graph: street_graph.StreetGraph, outline: list[geo.LatLon], width_
     return _subgraph(graph, {ids[index] for index in near.tolist()})
 
 
-def _main_network(graph: street_graph.StreetGraph) -> street_graph.StreetGraph:
+def main_network(graph: street_graph.StreetGraph) -> street_graph.StreetGraph:
     """Drop park paths and yards that are islands without their pavements."""
     if not graph.components:
         return graph
@@ -252,7 +253,7 @@ def _measure(graph, template, center, scale_m, rotation, target_m, seconds) -> S
     return StreetFind(
         shape=template.name, center=center, scale_m=scale_m, rotation_deg=rotation % 360,
         likeness=likeness.fidelity,
-        weakest_part=min(getattr(likeness, part) for part in _LIKENESS_PARTS),
+        weakest_part=min(getattr(likeness, part) for part in LIKENESS_PARTS),
         distance_km=distance_m / 1000, outline=outline, street_path=path,
         character=template.character,
     )
@@ -269,18 +270,31 @@ def search_area(center: geo.LatLon, distance_km: float, radius_m: float) -> tupl
             math.ceil(north * 200) / 200, math.ceil(east * 200) / 200)
 
 
-def find_shapes(
+@dataclass(frozen=True)
+class Lead:
+    """A placement whose strokes lie close to streets, before any walk."""
+
+    cost: float
+    template: _Template
+    center: geo.LatLon
+    scale_m: float
+    rotation_deg: float
+
+
+def find_leads(
     graph: street_graph.StreetGraph,
     center: geo.LatLon,
     *,
     distance_km: float,
     radius_m: float,
-    limit: int = 6,
-    seconds: float = 25.0,
-    max_shapes: int = 24,
-) -> StreetFindReport:
-    """Rank the drawings the streets around ``center`` already come close to."""
-    graph = _main_network(graph)
+    positions: int = 1,
+    refined: int = _REFINED_PER_SHAPE,
+    per_shape: int = _LEADS_PER_SHAPE,
+) -> tuple[list[Lead], int]:
+    """Placements worth walking, most promising first, and how many were compared.
+
+    ``positions`` is how many separate places each size and angle may keep.
+    """
     templates = _templates()
     scales = {
         template.name: distance_km * 1000 / (geo.unit_path_length(list(template.path)) * _STREET_FACTOR)
@@ -297,7 +311,7 @@ def find_shapes(
     fine = np.stack(np.meshgrid(axis, axis), axis=-1).reshape(-1, 2)
 
     placements = 0
-    leads: list[tuple[float, _Template, geo.LatLon, float, float]] = []
+    leads: list[Lead] = []
     for template in templates:
         check_cancellation()
         outline = np.asarray(template.path)
@@ -308,13 +322,19 @@ def find_shapes(
                 cells, directions = _stroke_cells(outline, scale_m, rotation)
                 costs = _placement_costs(cost, cells, directions, coarse)
                 placements += len(coarse)
-                best = int(np.argmin(costs))
-                options.append((float(costs[best]), coarse[best], scale_m, rotation, cells, directions))
+                taken: list[np.ndarray] = []
+                for best in np.argsort(costs, kind="stable"):
+                    if any(np.hypot(*(coarse[best] - other)) < _LEAD_SEPARATION_CELLS for other in taken):
+                        continue
+                    taken.append(coarse[best])
+                    options.append((float(costs[best]), coarse[best], scale_m, rotation, cells, directions))
+                    if len(taken) == positions:
+                        break
         # A few cells of grid offset can hide the right angle behind a wrong
         # one, so settle each promising option before comparing them.
         options.sort(key=lambda option: option[0])
         settled = []
-        for _, position, scale_m, rotation, cells, directions in options[:_REFINED_PER_SHAPE]:
+        for _, position, scale_m, rotation, cells, directions in options[:refined]:
             nearby = fine + position
             costs = _placement_costs(cost, cells, directions, nearby)
             placements += len(nearby)
@@ -327,22 +347,39 @@ def find_shapes(
                 continue
             chosen.append(position)
             x, y = position * _CELL_M
-            leads.append((
+            leads.append(Lead(
                 value - template.character, template,
                 geo.unit_to_latlon(x, y, *center, 1), scale_m, rotation,
             ))
-            if len(chosen) == _LEADS_PER_SHAPE:
+            if len(chosen) == per_shape:
                 break
+    leads.sort(key=lambda lead: lead.cost)
+    return leads, placements
+
+
+def find_shapes(
+    graph: street_graph.StreetGraph,
+    center: geo.LatLon,
+    *,
+    distance_km: float,
+    radius_m: float,
+    limit: int = 6,
+    seconds: float = 25.0,
+    max_shapes: int = 24,
+) -> StreetFindReport:
+    """Rank the drawings the streets around ``center`` already come close to."""
+    graph = main_network(graph)
+    leads, placements = find_leads(graph, center, distance_km=distance_km, radius_m=radius_m)
 
     # The raster cannot see one-way streets, bridges or dead ends. Only a walk
     # on the connected graph decides which leads become finds.
-    leads.sort(key=lambda lead: lead[0])
     finds: dict[str, StreetFind] = {}
     # The walk's own budget: matching on a slow server must not use it up.
     deadline = time.monotonic() + seconds
     complete = True
-    for _, template, position, scale_m, rotation in leads:
-        known = finds.get(template.name)
+    for lead in leads:
+        name = lead.template.name
+        known = finds.get(name)
         if known is not None and known.weakest_part >= _GOOD_PART:
             continue
         check_cancellation()
@@ -352,11 +389,14 @@ def find_shapes(
             break
         if len(finds) == max_shapes:
             break
-        found = _measure(graph, template, position, scale_m, rotation, distance_km * 1000, min(3.0, remaining))
+        found = _measure(
+            graph, lead.template, lead.center, lead.scale_m, lead.rotation_deg, distance_km * 1000,
+            min(3.0, remaining),
+        )
         if found is not None and (known is None or _rank(found) > _rank(known)):
-            finds[template.name] = found
+            finds[name] = found
     ranked = sorted(finds.values(), key=_rank, reverse=True)
-    return StreetFindReport(ranked[:limit], len(templates), placements, complete)
+    return StreetFindReport(ranked[:limit], len(_templates()), placements, complete)
 
 
 def _rank(find: StreetFind) -> float:

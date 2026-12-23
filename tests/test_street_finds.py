@@ -91,6 +91,7 @@ def test_offered_drawings_are_recognisable_outlines():
 def test_endpoint_returns_a_placement_the_generator_accepts(monkeypatch):
     elements, _ = _street_elements("swan", east_m=300)
     niche._search_streets.cache_clear()
+    monkeypatch.setattr(niche.ready_finds, "finds_near", lambda *args: [])
     monkeypatch.setattr(
         niche.street_graph, "graph_for_area",
         lambda *args, **kwargs: street_graph.build_graph(elements),
@@ -376,6 +377,22 @@ def test_repeated_shapes_follow_the_varied_ones(small_server, tmp_path):
     assert [find["shape"] for find in finds] == ["heart", "cat", "heart"]
 
 
+def test_a_town_with_few_drawings_also_shows_its_neighbours(small_server, tmp_path):
+    town = json.loads((tmp_path / "town.json").read_text("utf-8"))
+    cat, heart, _ = town["finds"]
+    (tmp_path / "town.json").write_text(json.dumps({**town, "finds": [heart]}), "utf-8")
+    for name, latitude in (("Next", 47.05), ("Far", 47.2)):
+        (tmp_path / f"{name}.json").write_text(json.dumps({"city": name, "center": [latitude, 19.0], "finds": [cat]}), "utf-8")
+    assert [find["shape"] for find in ready_finds.finds_near((47.0, 19.0), "run", 10)] == ["heart", "cat"]
+
+
+def test_a_prepared_town_is_found_by_name_without_a_lookup(small_server, monkeypatch):
+    monkeypatch.setattr(geocoder, "geocode_point", lambda _place: pytest.fail("the town is already known"))
+    name = ready_finds.cities()[0]["name"]
+    answer = small_server.post("/street-finds", json={"place": f" {name.upper()} ", "sport": "run", "distance_km": 10})
+    assert answer.json()["place"] == name
+
+
 def test_every_stored_find_can_be_generated_and_shared():
     from gps_art_wizzard.api.routes import GenerateRequest
 
@@ -595,7 +612,9 @@ def test_only_lines_that_are_easy_to_follow_are_kept(builder):
                       (1000, 1000), (0, 1000), (0, 0))
     staircase = _line(*((step // 2 * 60, (step + 1) // 2 * 60) for step in range(40)))
     there_and_back = _line((0, 0), (1000, 0), (1000, 30), (1000, 0), (0, 0))
+    eight = _line((0, 0), (1000, 0), (1000, 500), (0, 500), (0, 1000), (500, 1000), (500, 200), (0, 200), (0, 0))
     assert builder.hard_to_follow(square) is None
+    assert builder.hard_to_follow(eight) == "crossed"
     assert builder.hard_to_follow(dead_ends) == "turnarounds"
     assert builder.hard_to_follow(staircase) == "turns"
     assert builder.hard_to_follow(there_and_back) in {"retraced", "turnarounds"}
@@ -613,3 +632,56 @@ def test_unpleasant_streets_are_left_out(builder, tags, problem):
     nodes = [{"type": "node", "id": number, "lat": lat, "lon": lon} for number, (lat, lon) in enumerate(line)]
     streets = builder.Pavements([*nodes, {"type": "way", "id": 9, "nodes": [0, 1], "tags": tags}])
     assert streets.unpleasant(line) == problem
+
+
+def _grid(size, block_m, missing=()):
+    """A town of square blocks, optionally without some corners."""
+    place = {(x, y): number for number, (x, y) in enumerate(
+        ((x, y) for x in range(size) for y in range(size) if (x, y) not in missing), start=1)}
+    corners = _line(*((x * block_m, y * block_m) for x, y in place))
+    nodes = [{"type": "node", "id": number, "lat": lat, "lon": lon}
+             for number, (lat, lon) in zip(place.values(), corners, strict=True)]
+    ways = [{"type": "way", "id": 10_000 + index, "nodes": [place[one], place[other]], "tags": {"highway": "residential"}}
+            for index, (one, other) in enumerate(
+                (one, other) for one in place for other in ((one[0] + 1, one[1]), (one[0], one[1] + 1)) if other in place)]
+    return street_graph.build_graph([*nodes, *ways])
+
+
+def _traced(builder, graph, outline):
+    net = builder.street_tracer.StreetNet(graph, outline[0])
+    path = builder.street_tracer.trace(net, outline, closed=outline[0] == outline[-1], turn_m=100.0)
+    assert path is not None
+    neighbours = {(graph.nodes[node], graph.nodes[edge.target]) for node, edges in graph.edges.items() for edge in edges}
+    assert all(step in neighbours for step in zip(path, path[1:], strict=False)), "every step is a mapped street"
+    return path
+
+
+def test_a_traced_drawing_is_calm_and_stays_on_connected_streets(builder):
+    outline = _line((210, 190), (790, 215), (810, 780), (190, 810), (210, 190))
+    path = _traced(builder, _grid(11, 100), outline)
+    assert path[0] == path[-1]
+    assert geo.path_distance_m(path) == pytest.approx(2400, abs=1)
+    assert len(builder.turns_of(builder.metric_line(path))) <= 4
+
+
+def test_a_tip_without_streets_is_cut_off_instead_of_visited(builder):
+    # The upper right corner of the square lies in a field.
+    field = {(x, y) for x in range(8, 11) for y in range(8, 11)}
+    outline = _line((200, 200), (800, 200), (800, 800), (200, 800), (200, 200))
+    path = _traced(builder, _grid(11, 100, field), outline)
+    assert path[0] == path[-1]
+    assert len(set(path)) == len(path) - 1, "no street is walked twice"
+    assert geo.path_distance_m(path) == pytest.approx(2400, abs=1)
+
+
+def test_simplified_bends_come_back_in_the_route(builder):
+    bend = _line((0, 0), (25, 1), (50, 0), (75, 40), (100, 0))
+    nodes = [{"type": "node", "id": number, "lat": lat, "lon": lon} for number, (lat, lon) in enumerate(bend, start=1)]
+    graph = street_graph.build_graph([*nodes, {"type": "way", "id": 9, "nodes": [1, 2, 3, 4, 5], "tags": {"highway": "residential"}}])
+    net = builder.street_tracer.StreetNet(graph, bend[0])
+    walked, node = [1], 1
+    while node != 5:
+        node, _ = max(net.links[node])
+        walked += [*net.between[walked[-1], node], node]
+    assert walked == [1, 2, 3, 4, 5]
+    assert net.between == {(1, 3): [2], (3, 1): [2], (3, 4): [], (4, 3): [], (4, 5): [], (5, 4): []}

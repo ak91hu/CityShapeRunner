@@ -141,7 +141,7 @@ GPS accuracy evidence requirements.
 |---|---|
 | Configuration, current HeiGIT ORS endpoint, legacy-host compatibility, and provider selection | `tests/test_config.py`, `tests/test_route_engine.py` |
 | FastAPI validation, fail-closed generation/editing, and safe errors | `tests/test_api_contracts.py`, `tests/test_logging.py` |
-| Shape catalog, complete 164-template recommendation profiling, bounded ranking cache, unexpected-value normalization, all 230 unique destination contexts (including 45 explicit Balaton route priors), geometry, routing, quality, and export | `tests/test_route_engine.py`, `tests/test_pipeline.py` |
+| Shape catalog, complete 210-template recommendation profiling, bounded ranking cache, unexpected-value normalization, all 230 unique destination contexts (including 45 explicit Balaton route priors), geometry, routing, quality, and export | `tests/test_route_engine.py`, `tests/test_pipeline.py` |
 | Gallery tokens, PNG safety, and Cloudinary boundaries | `tests/test_gallery.py` |
 | Skill discovery and prompt injection | `tests/test_skills.py` |
 | Accessible controls, contrast, reflow, keyboard dialogs and orientation changes | `frontend/tests/accessibility-functional.spec.js` |

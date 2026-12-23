@@ -4,7 +4,7 @@
 
 A recommendation is a shortlist for measurement, not a claim that a shape is
 guaranteed to work throughout a city. The application scores every one of its
-164 route templates and builds a shortlist of up to three continuous,
+210 route templates and builds a shortlist of up to three continuous,
 geometrically diverse candidates for the existing placement/routing pipeline.
 The search seed chooses a primary among candidates within 0.03 of the strongest
 prior, while retaining that strongest prior in the shortlist. Different seeds
@@ -43,7 +43,7 @@ more corners without forcing impractically short street segments. Cycling has
 its own capacity adjustment instead of reusing the running result.
 
 The catalog also contains 16 researched Hungary-friendly motifs. Their example
-cities are discovery shortcuts, not hard-coded ranking bonuses: the same 164-way
+cities are discovery shortcuts, not hard-coded ranking bonuses: the same 210-way
 geometry score and live routing checks apply. See
 [Hungary-friendly GPS-art shapes](../reference/hungarian-shape-catalog.md) for the cultural
 sources, city pairings, distance guidance, and duplicate audit.
@@ -94,7 +94,7 @@ receive a bear merely because of its symbolism: the bear must compete on the
 same geometric and routing evidence as every other template. The actual
 shortlist also changes with distance and activity.
 
-## Audit of all 164 route templates
+## Audit of all 210 route templates
 
 The registry audit below is generated from geometry. “Disconnected” shapes
 remain available when the user explicitly requests them, but they are not used
@@ -104,17 +104,17 @@ unwanted transfer lines.
 | Measured family | Templates | Recommendation policy |
 |---|---|---|
 | Simple smooth | circle, clover, heart, infinity, leaf, moon, triangle | Strong short-route candidates, especially where bearing order is low or radial. |
-| Simple orthogonal/outline | diamond, square, hexagon, shield, watermelon slice | Strong short-route candidates on ordered grids; compact shapes also survive moderate barriers. |
+| Simple orthogonal/outline | diamond, hexagon, light bulb, magnifying glass, pencil, shield, speech bubble, square, watermelon slice | Strong short-route candidates on ordered grids; compact shapes also survive moderate barriers. |
 | Simple open | spiral, wave | Useful only when an open route and corridor-like placement fit the request. |
-| Moderate open/orthogonal | arrow, kite, paper plane | Useful on constrained or elongated street fabrics with an ordered axis. |
-| Moderate continuous outline | acorn, balloon, banana, bell, candle, crown, drum, flower, fox, ghost, helmet, hourglass, location pin, mushroom, octagon, owl, paper plane, paprika, pear, pizza slice, pomegranate, puzzle cube, rocket, speech bubble, star, teardrop, tent, whale | Main medium-distance pool. Ranking depends heavily on grid/radial order, terrain, barriers, and activity. |
-| Detailed orthogonal | axe, bus, cactus, castle, cross, folk gate, hammer, ladder, lock, robot, scissors, suspension bridge | Reserved for longer routes with ordered, connected streets. |
-| Detailed continuous outline | 93 one-path templates, including ant, cauldron, chimney cake, grape cluster, grey cattle, horseshoe, moustache, stag, thermal bath, water tower, wheat, wine glass, octopus, snake, stethoscope, submarine, swan, tractor, train, volcano, and windmill | Considered for long routes when city detail capacity is high; otherwise the overshoot penalty keeps them out of the expensive shortlist. |
-| Disconnected | anchor, dolphin, dragon, fish, helix, horse, key, mug, note, rabbit, sailboat, skull, sun | Analysed but excluded from automatic top-three selection. Still usable as an explicit user choice with normal routing and review gates. |
+| Moderate open/orthogonal | axe, battery, chair, flag, kite, lightning, popsicle, stairs, toilet, top hat, trousers | Useful on constrained or elongated street fabrics with an ordered axis. |
+| Moderate continuous outline | anvil, arrow, balloon, banana, baseball cap, bird, bow tie, cat face, christmas stocking, cocktail glass, crown, dress, drum, eiffel tower, flower, fox, helmet, high heel, hourglass, location pin, mitten, mushroom, octagon, owl, paper plane, pizza slice, pomegranate, puzzle cube, rocket, sneaker, star, sun hat, teardrop, tent, vase | Main medium-distance pool. Ranking depends heavily on grid/radial order, terrain, barriers, and activity. |
+| Detailed orthogonal | bus, cactus, camera, candle, castle, chess rook, computer, cross, dog, factory, folk gate, fork, giraffe, hammer, ladder, lighthouse, lock, plug, robot, scissors, ship, shovel, space invader, submarine, suspension bridge, sword, table, table lamp, train, truck | Reserved for longer routes with ordered, connected streets. |
+| Detailed continuous outline | 109 one-path templates, including ant, butterfly, cauldron, chimney cake, dachshund, elephant, flamingo, grape cluster, grey cattle, horseshoe, kangaroo, moustache, octopus, rubber duck, snake, stag, stethoscope, swan, thermal bath, tractor, volcano, water tower, wheat, windmill, wine glass | Considered for long routes when city detail capacity is high; otherwise the overshoot penalty keeps them out of the expensive shortlist. |
+| Disconnected | dolphin, dragon, helix, horse, mug, skull, sun | Analysed but excluded from automatic top-three selection. Still usable as an explicit user choice with normal routing and review gates. |
 
 ## Runtime decision sequence
 
-1. Analyse the complete 164-template registry; cached immutable geometry
+1. Analyse the complete 210-template registry; cached immutable geometry
    profiles make later requests inexpensive.
 2. Derive continuous city traits from the curated local geography profile.
 3. Cap supported detail using activity and distance.
