@@ -34,9 +34,12 @@ import numpy as np
 from PIL import Image, ImageDraw
 from shapely import STRtree
 from shapely.geometry import LineString, Point
+from shapely.ops import polygonize, unary_union
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
+sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
+
+import street_tracer  # noqa: E402
 
 from gps_art_wizzard.orchestrator import Orchestrator  # noqa: E402
 from gps_art_wizzard.quality import quality_gate_report  # noqa: E402
@@ -51,6 +54,7 @@ from gps_art_wizzard.tools import (  # noqa: E402
     geocoder,
     ors_client,
     osm_data,
+    shape_similarity,
     street_finds,
     street_graph,
 )
@@ -64,9 +68,16 @@ RADIUS_M = 2_500.0
 PAUSE_S = 1.7
 # The same drawing again and again makes a dull city.
 PER_SHAPE = 2
+SPARES_PER_SHAPE = 4
+# What one right angle is worth in metres: a faithful line and a calmer one.
+TURN_COSTS_M = (100.0, 250.0)
+# What the planner accepts, so that every drawing can be opened there.
+PLANNED_KM = (4.0, 25.0)
 MAX_TURNS_PER_KM = 9.0
 MAX_TURNAROUNDS = 1
 MAX_RETRACED = 0.05
+# A second enclosed area of this size means that the line crosses itself.
+CROSSED_M2 = 500.0
 # Main roads without a pavement and field tracks: legal to walk, not pleasant.
 MAX_EXPOSED = 0.03
 MAX_ROUGH = 0.08
@@ -130,6 +141,8 @@ def hard_to_follow(path: list[geo.LatLon]) -> str | None:
         return "turns"
     if sum(abs(angle) >= 150 for _, angle in turns) > MAX_TURNAROUNDS:
         return "turnarounds"
+    if sum(area.area > CROSSED_M2 for area in polygonize(unary_union(line))) > 1:
+        return "crossed"
     steps = np.arange(0, line.length, 10)
     points = np.asarray([line.interpolate(step).coords[0] for step in steps])
     apart = np.abs(steps[:, None] - steps)
@@ -194,9 +207,12 @@ def measure(shape: str, city: str, sport: str, distance_km: float, placement: di
         if concern.code in {"ferry", "construction", "steps"} or (concern.severity == "warning" and concern.share > 0.1)
     )]
     follow = hard_to_follow(snapped.points)
+    distance_km = round(validation.actual_distance_km, 1)
+    if not PLANNED_KM[0] <= distance_km <= PLANNED_KM[1]:
+        problems.append("distance")
     return {
         "problems": problems + ([follow] if follow else []), "points": snapped.points,
-        "likeness": round(validation.shape_fidelity, 3), "distance_km": round(validation.actual_distance_km, 1),
+        "likeness": round(validation.shape_fidelity, 3), "distance_km": distance_km,
     }
 
 
@@ -231,23 +247,7 @@ def streets_around(center: geo.LatLon, widest: float) -> list[dict]:
     raise RuntimeError("the street map service is busy")
 
 
-def part_of(elements: list[dict], box: tuple[float, float, float, float]) -> list[dict]:
-    south, west, north, east = box
-    inside = {
-        item["id"] for item in elements
-        if item["type"] == "node" and south <= item["lat"] <= north and west <= item["lon"] <= east
-    }
-    ways = {
-        item["id"] for item in elements if item["type"] == "way" and inside.intersection(item["nodes"])
-    }
-    nodes = {node for item in elements if item["type"] == "way" and item["id"] in ways for node in item["nodes"]}
-    return [
-        item for item in elements
-        if item["id"] in {"way": ways, "node": nodes}.get(item["type"], ()) or item["type"] == "relation"
-    ]
-
-
-def search_city(request: str, sport: str, distances: list[float]) -> dict | None:
+def search_city(request: str, sport: str, distances: list[float], seconds: float) -> dict | None:
     city, _, point = request.partition("@")
     place = geocoder.geocode(city)
     if place.substituted:
@@ -257,48 +257,68 @@ def search_city(request: str, sport: str, distances: list[float]) -> dict | None
     middle = tuple(float(value) for value in point.split(",")) if point else center
     streets = streets_around(middle, max(distances))
     pavements = Pavements(streets)
-    leads = []
+    graph = street_finds.main_network(street_graph.build_graph(streets, sport, RoutePreferences()))
+    del streets
+    net = street_tracer.StreetNet(graph, middle)
+    waiting: list[street_finds.Lead] = []
     for distance_km in distances:
-        started = time.monotonic()
-        area = street_finds.search_area(middle, distance_km, RADIUS_M)
-        graph = street_graph.build_graph(part_of(streets, area), sport, RoutePreferences())
-        report = street_finds.find_shapes(
-            graph, middle, distance_km=distance_km, radius_m=RADIUS_M, limit=99, seconds=40, max_shapes=99,
+        found, _ = street_finds.find_leads(
+            graph, middle, distance_km=distance_km, radius_m=RADIUS_M, positions=3, refined=24, per_shape=10,
         )
-        outcomes: Counter = Counter()
-        for find in report.finds:
-            reason = "unlike" if find.likeness < 0.78 or find.weakest_part < 0.69 else (
-                hard_to_follow(find.street_path) or pavements.unpleasant(find.street_path) or "kept")
-            outcomes[reason] += 1
-            if reason != "kept":
-                continue
-            leads.append({
-                "shape": find.shape, "sport": sport, "distance_km": round(find.distance_km, 1),
-                "likeness": round(find.likeness, 3), "score": round(find.likeness + find.weakest_part, 3),
-                "street_preview": sketch(find.street_path),
-                "placement": {
-                    "center_lat": round(find.center[0], 6), "center_lon": round(find.center[1], 6),
-                    "scale_m": round(find.scale_m, 1), "rotation_deg": find.rotation_deg,
-                    "search_radius_m": 200,
-                    "street_guides": [
-                        (round(lat, 5), round(lon, 5)) for lat, lon in ors_client._subsample(
-                            find.street_path, closed=find.street_path[0] == find.street_path[-1], max_points=50,
-                        )
-                    ],
-                },
-            })
-        print(f"{request} {sport} {distance_km:g}: {time.monotonic() - started:.0f} s {dict(outcomes)}", flush=True)
+        waiting += found
+    # The closest streets of every distance first, until time runs out. The web
+    # service prefers characterful drawings here; there is time for both.
+    waiting.sort(key=lambda lead: lead.cost + lead.template.character)
+    leads: list[dict] = []
+    outcomes: Counter = Counter()
+    deadline = time.monotonic() + seconds
+    for lead in waiting:
+        if time.monotonic() > deadline:
+            break
+        if sum(other["shape"] == lead.template.name for other in leads) == SPARES_PER_SHAPE:
+            continue
+        outline = street_finds.outline_at(lead.template.name, lead.center, lead.scale_m, lead.rotation_deg)
+        drawn, reason = [], "no route"
+        for turn_m in TURN_COSTS_M:
+            path = street_tracer.trace(net, outline, closed=lead.template.closed, turn_m=turn_m)
+            if path is None:
+                break
+            found = shape_similarity.similarity_diagnostics_between_routes(outline, path)
+            weakest = min(getattr(found, part) for part in street_finds.LIKENESS_PARTS)
+            reason = "unlike" if found.fidelity < 0.78 or weakest < 0.69 else (
+                hard_to_follow(path) or pavements.unpleasant(path) or "kept")
+            if reason == "kept":
+                drawn.append((found.fidelity + weakest, found.fidelity, path))
+        outcomes["kept" if drawn else reason] += 1
+        if not drawn:
+            continue
+        score, likeness, path = max(drawn)
+        leads.append({
+            "shape": lead.template.name, "sport": sport, "distance_km": round(geo.path_distance_m(path) / 1000, 1),
+            "likeness": round(likeness, 3), "score": round(score, 3), "street_preview": sketch(path),
+            "placement": {
+                "center_lat": round(lead.center[0], 6), "center_lon": round(lead.center[1], 6),
+                "scale_m": round(lead.scale_m, 1), "rotation_deg": lead.rotation_deg % 360,
+                "search_radius_m": 200,
+                "street_guides": [
+                    (round(lat, 5), round(lon, 5)) for lat, lon in ors_client._subsample(
+                        path, closed=path[0] == path[-1], max_points=50,
+                    )
+                ],
+            },
+        })
+    print(f"{request} {sport}: {sum(outcomes.values())} of {len(waiting)} walked, {dict(outcomes)}", flush=True)
     return {"city": city, "center": center, "leads": leads}
 
 
-def search(cities: list[str], sport: str, distances: list[float]) -> None:
+def search(cities: list[str], sport: str, distances: list[float], seconds: float) -> None:
     osm_data._TIMEOUT = httpx.Timeout(90.0, connect=5.0)
     for city in cities:
         target = WORK / f"{slug(city)}.{sport}-{'-'.join(f'{km:g}' for km in distances)}.json"
         if target.exists():
             continue
         try:
-            result = search_city(city, sport, distances)
+            result = search_city(city, sport, distances, seconds)
         except Exception as error:  # noqa: BLE001 - one city must not stop the others
             print(f"{city}: {type(error).__name__}: {error}", flush=True)
             continue
@@ -370,20 +390,32 @@ def publish(answers_file: Path, routes_left: int) -> None:
     routed = json.loads(log_file.read_text("utf-8")) if log_file.exists() else {}
     cities: dict[str, tuple[geo.LatLon, dict[str, dict]]] = {}
     unseen: Counter = Counter()
+    searches: Counter = Counter()
     for city, center, finds in candidates().values():
+        searches[city] += 1
         unseen[city] += sum((city, identity(find)) not in key for find in finds)
         cities.setdefault(city, (center, {}))[1].update({
             identity(find): find for find in finds
             if seen.get((city, identity(find))) in RECOGNISED_AS.get(find["shape"], ())
         })
-    for city, (center, finds) in cities.items():
+    # Neighbouring towns share streets: one drawing is listed only once, in the larger town.
+    everywhere: list[dict] = []
+    for city, (center, finds) in sorted(cities.items(), key=lambda item: item[0] not in geocoder.MAJOR_HUNGARIAN_CITIES):
+        target = OUTPUT / f"{slug(city)}.json"
+        public = {identity(find) for find in json.loads(target.read_text("utf-8"))["finds"]} if target.exists() else set()
         kept: list[dict] = []
         outcomes: Counter = Counter({"waiting": unseen[city]} if unseen[city] else {})
         # Cities searched district by district have room for more of each shape.
-        most = PER_SHAPE + len({name for name, (other, _, _) in candidates().items() if other == city}) // 3
-        for name, find in sorted(finds.items(), key=lambda item: item[1]["likeness"], reverse=True):
-            same = [other for other in kept if other["shape"] == find["shape"]]
-            if len(same) >= most or any(same_place(find, other) for other in same):
+        most = PER_SHAPE + searches[city] // 3
+        # A published drawing keeps its place and its address, then those that already passed.
+        order = sorted(finds, key=lambda name: (
+            name in public, "find" in routed.get(f"{city} {name}", {}), finds[name]["likeness"],
+        ), reverse=True)
+        for name in order:
+            find = finds[name]
+            if sum(other["shape"] == find["shape"] for other in kept) >= most:
+                continue
+            if any(same_place(find, other) for other in everywhere):
                 continue
             entry = f"{city} {name}"
             if entry not in routed:
@@ -410,12 +442,15 @@ def publish(answers_file: Path, routes_left: int) -> None:
                         "likeness": result["likeness"], "placement": placement,
                         "street_preview": sketch(result["points"]), "seen_as": seen[city, name],
                     }
-                log_file.write_text(json.dumps(routed, ensure_ascii=False), "utf-8")
+                # Swapped in whole: a run stopped while writing must not lose the log.
+                partial = log_file.with_suffix(".part")
+                partial.write_text(json.dumps(routed, ensure_ascii=False), "utf-8")
+                partial.replace(log_file)
             if "find" in routed[entry]:
                 kept.append(routed[entry]["find"])
+                everywhere.append(routed[entry]["find"])
             outcomes["/".join(routed[entry]["problems"]) or "kept"] += 1
         print(f"{city}: {dict(outcomes)}, {routes_left} requests left", flush=True)
-        target = OUTPUT / f"{slug(city)}.json"
         if outcomes["waiting"]:
             continue
         kept.sort(key=lambda find: find["likeness"], reverse=True)
@@ -434,6 +469,7 @@ def main() -> None:
     step.add_argument("cities", nargs="+")
     step.add_argument("--sport", choices=("run", "bike"), default="run")
     step.add_argument("--km", type=float, nargs="+", default=list(DISTANCES_KM))
+    step.add_argument("--seconds", type=float, default=200, help="time for walking the placements of one place")
     steps.add_parser("sheets")
     step = steps.add_parser("publish")
     step.add_argument("answers", type=Path)
@@ -441,7 +477,7 @@ def main() -> None:
     options = parser.parse_args()
     WORK.mkdir(parents=True, exist_ok=True)
     if options.step == "search":
-        search(options.cities, options.sport, options.km)
+        search(options.cities, options.sport, options.km, options.seconds)
     elif options.step == "sheets":
         sheets()
     else:
