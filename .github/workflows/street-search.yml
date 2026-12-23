@@ -32,7 +32,8 @@ jobs:
       - name: Index the streets of Hungary
         run: |
           mkdir -p search-farm/data && cd search-farm/data
-          curl -fsSL --retry 3 -o hu.pbf https://download.geofabrik.de/europe/hungary-latest.osm.pbf
+          get() { curl -fsSL --retry 5 --retry-all-errors --retry-delay 10 --connect-timeout 20 -o hu.pbf "$1"; }
+          get https://download.geofabrik.de/europe/hungary-latest.osm.pbf || get https://download.openstreetmap.fr/extracts/europe/hungary-latest.osm.pbf
           python ../index.py && rm hu.pbf
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
