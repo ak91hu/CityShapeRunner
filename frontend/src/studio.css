@@ -518,8 +518,6 @@ textarea:focus, input:focus, select:focus {
 .studio-map-link img { object-fit: cover; }
 .result { margin: 0; padding-top: 1.5rem; border-top: 0; }
 .result > .section-heading h1 { font-family: Georgia, "Times New Roman", serif; font-size: clamp(2.1rem, 4vw, 3.2rem); font-weight: 400; letter-spacing: -0.045em; line-height: 1.08; }
-.result-heading-actions { display: flex; flex-wrap: wrap; }
-.result-heading-actions > * { flex: 1 0 auto; justify-content: center; }
 .request-summary-card { border: 0; border-radius: var(--radius-lg); background: var(--brand-soft); }
 .request-summary-card h2 { font-family: Georgia, "Times New Roman", serif; font-size: 1.6rem; font-weight: 400; letter-spacing: -0.03em; }
 .request-summary-card .button { background: var(--surface); }
@@ -535,6 +533,10 @@ textarea:focus, input:focus, select:focus {
   .planner-intro { grid-template-columns: minmax(0, 1fr); }
   .planner-intro .planning-mode { grid-row: 3; grid-column: 1; margin-top: 0.4rem; }
   .generator-stage > .studio-art { display: block; }
+  /* The title keeps its own line; the two buttons share the next one when they fit. */
+  .result > .section-heading { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .result-heading-actions { display: flex; flex-wrap: wrap; }
+  .result-heading-actions > * { flex: 1 0 auto; justify-content: center; }
   .studio-art > :is(.studio-map-link, .studio-map-placeholder) { margin: 0.9rem 0; }
   .idea-source { grid-template-columns: 1fr 1fr; }
   .idea-source label:last-child:nth-child(odd) { grid-column: 1 / -1; }
