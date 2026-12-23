@@ -984,6 +984,10 @@ _CLAUDE_STREETS: Final[dict[str, tuple[Vertex, ...]]] = {
         (0.19, 0.59), (0.52, 0.93), (0.56, 0.33), (0.37, 0.00),
         (0.04, -0.11), (0.04, -0.62),
     ),
+    "boxer_shorts": (
+        (-0.80, 0.72), (0.80, 0.72), (1.00, -0.64), (0.20, -0.72),
+        (0.00, -0.14), (-0.20, -0.72), (-1.00, -0.64),
+    ),
     "sanitary_pad": (
         (-0.18, 1.00), (0.18, 1.00), (0.40, 0.80), (0.34, 0.30),
         (0.72, 0.24), (0.72, -0.24), (0.34, -0.30), (0.40, -0.80),
@@ -1091,6 +1095,7 @@ SILHOUETTE_ALIASES: Final[dict[str, tuple[str, ...]]] = {
     "top_hat": ("cilinder",),
     "trousers": ("pants", "nadrág"),
     "truck": ("lorry", "teherautó"),
+    "boxer_shorts": ("boxers", "boxeralsó"),
     "sanitary_pad": ("menstrual pad", "tisztasági betét", "egészségügyi betét"),
     "urinal": ("pissoir", "piszoár"),
     "vase": ("váza",),
@@ -1237,6 +1242,7 @@ RECOGNISED_AS: Final[dict[str, tuple[str, ...]]] = {
     "tulip": ("tulip", "flower", "rose"),
     "turtle": ("turtle", "tortoise"),
     "umbrella": ("umbrella", "parasol"),
+    "boxer_shorts": ("boxer shorts", "boxers", "shorts", "underpants"),
     "sanitary_pad": ("sanitary pad", "menstrual pad", "pad"),
     "urinal": ("urinal", "pissoir"),
     "vase": ("vase", "urn"),
