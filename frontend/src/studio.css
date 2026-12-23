@@ -213,7 +213,7 @@ textarea:focus, input:focus, select:focus {
   background: var(--brand-soft);
   color: var(--brand-dark);
 }
-.idea-catalog, .alternate-starts-panel { border-color: var(--line); border-radius: 0.65rem; }
+.idea-catalog { border-color: var(--line); border-radius: 0.65rem; }
 .idea-catalog summary { min-height: 3rem; }
 .button { min-height: 2.75rem; border-radius: 0.65rem; font-size: 0.8125rem; }
 .button--primary { background: var(--brand); border-color: var(--brand); box-shadow: 0 3px 0 var(--brand-dark); }
@@ -322,30 +322,6 @@ textarea:focus, input:focus, select:focus {
   .site-header nav a { padding-inline: 0.4rem; font-size: 0.6875rem; white-space: nowrap; }
 }
 
-/* Keep every planning method discoverable without expanding optional forms. */
-.planner-start-links { margin: 0 0 1.1rem; }
-.planner-start-links p { margin: 0 0 0.4rem; font-size: 0.78rem; color: var(--ink-soft); }
-.planner-start-links > div { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-.planner-start-links button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  min-height: 2.75rem;
-  padding: 0.55rem 0.7rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  background: var(--surface-raised);
-  color: var(--brand-dark);
-  font: inherit;
-  font-size: 0.78rem;
-  font-weight: 650;
-  text-align: left;
-  cursor: pointer;
-}
-.planner-start-links button:hover { background: var(--brand-soft); border-color: var(--brand); }
-.planner-start-links button span { color: var(--brand); }
-[id^="planner-start-"] { scroll-margin-top: 1rem; }
 .idea-filter { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: stretch; gap: 0.4rem 0.75rem; }
 .idea-filter > label { grid-column: 1; }
 .idea-filter > input { grid-column: 1; grid-row: 2; width: 100%; }
@@ -414,9 +390,6 @@ textarea:focus, input:focus, select:focus {
   .planner-intro-copy { margin-bottom: 0.7rem; }
   .planner-proof li { gap: 0.4rem; }
   .planner-safety-note { margin-bottom: 0; }
-  .planner-start-links > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .planner-start-links button { gap: 0.25rem; padding: 0.5rem; font-size: 0.75rem; }
-  .planner-start-links button span { display: none; }
   .idea-filter { grid-template-columns: minmax(0, 1fr); }
   .idea-category-field { grid-column: 1; grid-row: 3; }
 }
@@ -434,8 +407,8 @@ textarea:focus, input:focus, select:focus {
 .candidate-choice-help, .candidate-selection { font-size: 0.85rem; line-height: 1.5; }
 .candidate-selection { margin: 0.5rem 0; font-weight: 600; }
 
-/* Two ways into the planner: bring an idea, or let the streets suggest one. */
-.idea-source { display: grid; grid-template-columns: 1fr 1fr; gap: 0.25rem; margin: 0 0 1.1rem; padding: 0.25rem; border: 1px solid var(--line); border-radius: 0.8rem; background: var(--surface-tint); }
+/* One row with every way into the planner. */
+.idea-source { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: 0.25rem; margin: 0 0 1.1rem; padding: 0.25rem; border: 1px solid var(--line); border-radius: 0.8rem; background: var(--surface-tint); }
 .idea-source label { position: relative; cursor: pointer; }
 .idea-source input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .idea-source span { display: grid; place-items: center; min-height: 2.75rem; padding: 0.35rem 0.6rem; border-radius: 0.55rem; color: var(--ink-soft); font-size: 0.875rem; font-weight: 650; text-align: center; }
@@ -504,7 +477,6 @@ textarea:focus, input:focus, select:focus {
 .planner-proof strong { flex: none; }
 .designer-card { border-top-width: 1px; box-shadow: none; }
 .card-heading { margin-bottom: 1rem; padding-bottom: 0; border-bottom: 0; }
-.planner-idea-step > .planner-start-links { margin-bottom: 1.4rem; }
 @media (max-width: 68rem) {
   .planning-mode { justify-content: flex-start; }
   .ready-drawings { grid-template-columns: minmax(0, 1fr); }
@@ -515,6 +487,57 @@ textarea:focus, input:focus, select:focus {
   .brand-copy strong { font-size: 1.6rem; }
   .planning-mode { margin-top: 0.6rem; }
   .planner-proof span { font-size: 0.72rem; }
+}
+
+/* The home page is three bands of one width: ready drawings, your own drawing, the gallery. */
+.generator-stage { display: block; padding-block: 0 1rem; }
+.planner-intro { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.4rem 1.5rem; align-items: center; max-width: none; margin: 2rem 0 1.1rem; padding: 0; }
+.planner-intro h1 { grid-row: 1; grid-column: 1; max-width: none; margin: 0; font-size: clamp(2.1rem, 4vw, 3.2rem); letter-spacing: -0.045em; line-height: 1.08; }
+.planner-intro-copy { grid-column: 1; max-width: 65ch; margin: 0; font-size: 1rem; line-height: 1.55; }
+.planner-intro .planning-mode { grid-row: 1 / span 2; grid-column: 2; margin: 0; }
+.planner-intro > .button { justify-self: start; }
+.generator-stage > .designer-card { border-top-color: var(--line); padding: clamp(1.1rem, 3vw, 2.25rem); border-radius: var(--radius-lg); }
+.designer-card .planner-proof { max-width: 48rem; }
+.card-heading { display: block; }
+.card-heading h2, .result-heading h2 { margin: 0 0 0.3rem; font-family: Georgia, "Times New Roman", serif; font-size: 1.6rem; font-weight: 400; letter-spacing: -0.03em; }
+.card-heading p { max-width: 65ch; margin: 0; font-size: 0.9375rem; }
+.planner-idea-step { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 1.5rem 3rem; align-items: start; }
+.planner-idea-step[hidden] { display: none; }
+.planner-idea-step .idea-picker { margin-top: 0; }
+.start-panel, .alternate-route-setup { margin: 0; padding: 0; border: 0; background: transparent; }
+.start-panel > form { padding: 0; border: 0; }
+.alternate-route-setup { margin-top: 1.25rem; }
+.generator-stage > .studio-art { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-rows: 1fr auto auto 1fr; column-gap: 3rem; width: 100%; max-width: none; margin: 1.5rem 0 0; padding: clamp(1.25rem, 3vw, 2.25rem); border: 0; border-radius: var(--radius-lg); background: var(--brand-soft); }
+.studio-art-heading { grid-row: 2; padding: 0; }
+.studio-art-heading h2 { font-size: clamp(1.7rem, 3vw, 2.3rem); line-height: 1.12; }
+.studio-art > figcaption { grid-row: 3; padding: 0; }
+.studio-art figcaption p { font-size: 0.9375rem; }
+.studio-art-caption { border-top: 0; padding-top: 0; font-size: 0.8125rem; }
+.studio-art > :is(.studio-map-link, .studio-map-placeholder) { grid-column: 2; grid-row: 1 / -1; border-radius: var(--radius-md); overflow: hidden; }
+.studio-map-link { aspect-ratio: 16 / 9; }
+.studio-map-link img { object-fit: cover; }
+.result { margin: 0; padding-top: 1.5rem; border-top: 0; }
+.result > .section-heading h1 { font-family: Georgia, "Times New Roman", serif; font-size: clamp(2.1rem, 4vw, 3.2rem); font-weight: 400; letter-spacing: -0.045em; line-height: 1.08; }
+.result-heading-actions { display: flex; flex-wrap: wrap; }
+.result-heading-actions > * { flex: 1 0 auto; justify-content: center; }
+.request-summary-card { border: 0; border-radius: var(--radius-lg); background: var(--brand-soft); }
+.request-summary-card h2 { font-family: Georgia, "Times New Roman", serif; font-size: 1.6rem; font-weight: 400; letter-spacing: -0.03em; }
+.request-summary-card .button { background: var(--surface); }
+.gallery { margin: 0; padding: 0 0 1.5rem; border: 0; }
+.gallery-heading { align-items: center; margin: 1rem 0 1.5rem; padding: clamp(1.25rem, 3vw, 2.25rem); border-radius: var(--radius-lg); background: var(--brand-soft); }
+.gallery-heading h1 { margin: 0 0 0.75rem; font-size: clamp(2.1rem, 4vw, 3.2rem); letter-spacing: -0.045em; line-height: 1.08; }
+.gallery-heading p { margin: 0; font-size: 1rem; }
+.gallery-heading-actions .button { background: var(--surface); text-decoration: none; }
+@media (max-width: 68rem) {
+  .planner-idea-step { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 48rem) {
+  .planner-intro { grid-template-columns: minmax(0, 1fr); }
+  .planner-intro .planning-mode { grid-row: 3; grid-column: 1; margin-top: 0.4rem; }
+  .generator-stage > .studio-art { display: block; }
+  .studio-art > :is(.studio-map-link, .studio-map-placeholder) { margin: 0.9rem 0; }
+  .idea-source { grid-template-columns: 1fr 1fr; }
+  .idea-source label:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
 .find-link-notice input { width: 100%; margin-top: 0.35rem; }
 @media (max-width: 30rem) {

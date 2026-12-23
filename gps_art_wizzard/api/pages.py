@@ -42,7 +42,7 @@ _TEXT: Final[dict[str, dict[str, Any]]] = {
         "run": "run", "bike": "ride",
         "all_title": "GPS art routes by city: free GPX",
         "all_heading": "GPS art routes, ready to run",
-        "all_lead": "{finds} drawings in {cities} places. Each one follows connected streets, and an AI recognised it from the line alone. Free, without an account.",
+        "all_lead": "{finds} drawings in {cities} places. Each one follows connected streets, and an AI checked that its line looks like the drawing. Free, without an account.",
         "city_title": "{city}: {finds} GPS art routes, free GPX",
         "city_heading": "GPS art routes in {city}",
         "city_lead": "{finds} drawings that the streets of {city} already hold, from {shortest} to {longest} km. Choose one to see its line and download the route.",
@@ -60,8 +60,8 @@ _TEXT: Final[dict[str, dict[str, Any]]] = {
         "how": "How to draw it",
         "safety": "Automatic checks do not see traffic, roadworks, or closed gates. Look at the route before you set out.",
         "more": "More drawings in {city}", "others": "Nearby", "all": "All places",
-        "own": "Draw something else", "missing": "That page no longer exists. These drawings are ready now.",
-        "switch": "Magyarul", "legend": "The green line is the street route. The pale line is the drawing.",
+        "own": "Create route", "gallery": "Gallery", "ready": "Ready drawings", "menu": "Primary navigation", "missing": "That page no longer exists. These drawings are ready now.",
+        "legend": "The green line is the street route. The pale line is the drawing.",
         "search": "City or drawing", "search_hint": "For example Budapest or heart", "go": "Search",
         "popular": "Most drawings", "by_shape": "Browse by drawing",
         "shape_title": "“{query}”: {finds} GPS art routes", "none": "No ready drawing for “{query}”",
@@ -88,7 +88,7 @@ _TEXT: Final[dict[str, dict[str, Any]]] = {
         "run": "futás", "bike": "kerékpározás",
         "all_title": "GPS-rajzok városonként, ingyenes GPX-szel",
         "all_heading": "Kész GPS-rajzok futáshoz",
-        "all_lead": "{finds} rajz {cities} településen. Mindegyik összefüggő utcákon halad, és egy AI a puszta vonalból felismerte. Ingyenes, fiók nélkül.",
+        "all_lead": "{finds} rajz {cities} településen. Mindegyik összefüggő utcákon halad, és egy AI ellenőrizte, hogy a vonala hasonlít a rajzra. Ingyenes, fiók nélkül.",
         "city_title": "{city}: {finds} kész GPS-rajz, ingyenes GPX",
         "city_heading": "{city}: kész GPS-rajzok",
         "city_lead": "{finds} rajz, amelyet a város utcái kiadnak, {shortest} és {longest} km között. Válassz egyet, nézd meg a vonalát, és töltsd le az útvonalat.",
@@ -106,8 +106,8 @@ _TEXT: Final[dict[str, dict[str, Any]]] = {
         "how": "Így rajzold le",
         "safety": "Az automatikus ellenőrzés nem látja a forgalmat, az útépítést és a zárt kapukat. Indulás előtt nézd át az útvonalat.",
         "more": "További rajzok: {city}", "others": "A közelben", "all": "Minden település",
-        "own": "Mást rajzolnék", "missing": "Ez az oldal már nem létezik. Ezek a rajzok most is elérhetők.",
-        "switch": "In English", "legend": "A zöld vonal az utcai útvonal, a halvány vonal a rajz.",
+        "own": "Saját útvonal", "gallery": "Galéria", "ready": "Kész rajzok", "menu": "Menü", "missing": "Ez az oldal már nem létezik. Ezek a rajzok most is elérhetők.",
+        "legend": "A zöld vonal az utcai útvonal, a halvány vonal a rajz.",
         "search": "Település vagy rajz", "search_hint": "Például Szeged vagy macska", "go": "Keresés",
         "popular": "Itt van a legtöbb rajz", "by_shape": "Válogatás rajz szerint",
         "shape_title": "„{query}”: {finds} GPS-rajz", "none": "Nincs kész rajz erre: „{query}”",
@@ -129,69 +129,90 @@ _TEXT: Final[dict[str, dict[str, Any]]] = {
     },
 }
 
+# The same colours, type and shapes as the app; see ``studio.css``.
 _STYLE = """
-:root{color-scheme:light dark;--back:#f3f1ea;--card:#fffef9;--ink:#20382f;--soft:#53645a;--line:#d7ddd3;--brand:#226047;--fill:#226047;--on:#fff;--pale:#c3cec0;--tint:#e3eddf}
-@media(prefers-color-scheme:dark){:root{--back:#15201b;--card:#1e2c25;--ink:#e8eee6;--soft:#b3c1b7;--line:#37493f;--brand:#8fd3ac;--fill:#8fd3ac;--on:#10261b;--pale:#4c6155;--tint:#294034}}
+:root{--back:#f3f1ea;--card:#fffef9;--tint:#eaf0eb;--band:#e3eddf;--ink:#20382f;--soft:#44574e;--line:#d7ddd3;--edge:#7f9285;--brand:#226047;--dark:#163f30;--accent:#bb4d2b}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{margin:0;background:var(--back);color:var(--ink);font:1.05rem/1.6 ui-sans-serif,system-ui,sans-serif}
-.page{width:min(100% - 2rem,68rem);margin:0 auto;padding:.6rem 0 3rem}
-header,footer{display:flex;flex-wrap:wrap;gap:.2rem 1.4rem;align-items:center}
-header{margin-bottom:1.6rem;border-bottom:1px solid var(--line)}
+body{margin:0;background:var(--back);color:var(--ink);font:1rem/1.55 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+.page{width:min(100% - 2rem,75.25rem);margin:0 auto}
 a{color:var(--brand);text-underline-offset:.2em}
-header a,footer a{display:inline-flex;align-items:center;min-height:2.75rem}
-.brand{margin-right:auto;font:italic 700 1.7rem Georgia,serif;text-decoration:none}
-h1{margin:0 0 .5rem;font:400 clamp(1.9rem,6vw,2.9rem)/1.15 Georgia,serif}
-h2{margin:2.5rem 0 .8rem;font:400 1.5rem Georgia,serif}
-.lead{max-width:44rem;margin:0 0 1.4rem}
-:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
-.search{display:flex;gap:.6rem;max-width:36rem;margin:0 0 1.8rem}
-.search label{flex:1}
-.search span,.filters legend,.filters label.pick{color:var(--soft);font-size:.9rem}
-input[type=search],select{display:block;width:100%;min-height:3rem;padding:.5rem .9rem;border:1px solid var(--soft);border-radius:.7rem;background:var(--card);color:inherit;font:inherit}
-.button{display:inline-flex;align-items:center;justify-content:center;min-height:3rem;padding:.6rem 1.3rem;border:1px solid var(--fill);border-radius:.7rem;background:var(--fill);color:var(--on);font:inherit;font-weight:650;text-decoration:none;cursor:pointer}
-.button.quiet{background:transparent;color:var(--brand)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+header{display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:center;justify-content:space-between;min-height:4.25rem;padding-block:.4rem;border-bottom:1px solid var(--line)}
+.brand{display:inline-flex;align-items:center;gap:.7rem;color:var(--ink);text-decoration:none}
+.brand svg{width:2.9rem;height:2.9rem}
+.brand strong{display:block;color:var(--brand);font:italic 700 1.75rem/1 Georgia,serif;letter-spacing:-.04em}
+.brand small{display:block;margin-top:.25rem;font-size:.68rem;font-weight:750;letter-spacing:.08em;text-transform:uppercase}
+nav{display:flex;gap:.15rem;padding:.25rem;border:1px solid var(--line);border-radius:.8rem;background:var(--card)}
+nav a{display:inline-flex;flex:1 1 auto;align-items:center;justify-content:center;min-height:2.75rem;padding:.3rem 1.1rem;border-radius:.55rem;color:var(--soft);font-size:.8125rem;font-weight:650;line-height:1.2;text-align:center;text-decoration:none}
+nav a:hover{color:var(--dark)}
+nav a[aria-current]{background:var(--band);color:var(--dark);box-shadow:inset 0 -2px var(--brand)}
+.band{margin:1rem 0 1.5rem;padding:clamp(1.25rem,3vw,2.25rem);border-radius:1.4rem;background:var(--band)}
+h1,h2,h3{font-family:Georgia,"Times New Roman",serif;font-weight:400;text-wrap:balance}
+h1{margin:0 0 .75rem;font-size:clamp(2.1rem,4vw,3.2rem);letter-spacing:-.045em;line-height:1.08}
+h2{margin:2.5rem 0 .8rem;font-size:1.6rem;letter-spacing:-.03em;line-height:1.2}
+h3{margin:1.6rem 0 .6rem;font-size:1.2rem;scroll-margin-top:1rem}
+.lead{max-width:65ch;margin:0;color:var(--soft)}
+.search{display:flex;gap:.5rem;max-width:36rem;margin:1.25rem 0 0}
+.search label{flex:1;min-width:0}
+.search span,.filters legend,.filters label.pick{font-size:.875rem;font-weight:650}
+input[type=search],select{display:block;width:100%;min-height:3rem;margin-top:.35rem;padding:.5rem .9rem;border:1px solid var(--edge);border-radius:.6rem;background:#fff;color:inherit;font:inherit}
+.button{display:inline-flex;align-items:center;justify-content:center;min-height:3rem;padding:.68rem 1.1rem;border:1px solid var(--brand);border-radius:.65rem;background:var(--brand);box-shadow:0 3px 0 var(--dark);color:#fff;font:inherit;font-size:.875rem;font-weight:740;text-align:center;text-decoration:none;cursor:pointer}
+.button:hover{background:var(--dark)}
+.button.quiet{border-color:var(--edge);background:var(--card);box-shadow:none;color:var(--ink)}
+.button.quiet:hover{border-color:var(--brand);color:var(--dark)}
 .button:disabled{opacity:.6;cursor:progress}
 .search .button{align-self:flex-end}
-.filters{display:flex;flex-wrap:wrap;gap:.8rem 1.6rem;align-items:flex-end;margin:0 0 1.2rem}
+.filters{display:flex;flex-wrap:wrap;gap:.8rem 1.6rem;align-items:flex-end;margin:1.25rem 0 0}
 .filters fieldset{display:flex;flex-wrap:wrap;gap:.4rem;min-width:0;margin:0;padding:0;border:0}
-.filters legend{padding:0}
+.filters legend{padding:0 0 .35rem}
+.filters .note{padding-bottom:.7rem}
 .chip{position:relative;display:inline-flex}
 .chip input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}
-.chip span,.chips a{display:inline-flex;align-items:center;min-height:2.75rem;padding:.2rem .9rem;white-space:nowrap;border:1px solid var(--line);border-radius:2rem;background:var(--card);color:var(--ink);text-decoration:none}
-.chip input:checked+span{border-color:var(--fill);background:var(--tint);font-weight:650}
-.chip input:focus-visible+span{outline:3px solid var(--brand);outline-offset:2px}
+.chip span,.chips a{display:inline-flex;align-items:center;min-height:2.75rem;padding:.2rem .8rem;white-space:nowrap;border:1px solid var(--line);border-radius:2rem;background:var(--card);color:var(--ink);font-size:.875rem;font-weight:400;text-decoration:none}
+.chip input:checked+span{border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand);color:var(--dark);font-weight:650}
+.chip input:focus-visible+span{outline:3px solid var(--accent);outline-offset:2px}
 .chips a:hover,.grid a:hover{border-color:var(--brand)}
-.chips{display:flex;flex-wrap:wrap;gap:.5rem;margin:0;padding:0;list-style:none}
-h3{margin:1.6rem 0 .6rem;font:400 1.2rem Georgia,serif;scroll-margin-top:1rem}
+.chips{display:flex;flex-wrap:wrap;gap:.4rem;margin:0;padding:0;list-style:none}
 .letters a{justify-content:center;min-width:2.75rem}
-.chips small{margin-left:.4rem;color:var(--soft)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(9.5rem,1fr));gap:.8rem;margin:0;padding:0;list-style:none}
+.chips small{margin-left:.35rem;color:var(--soft)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(9.5rem,1fr));gap:.6rem;margin:0;padding:0;list-style:none}
 .grid li{content-visibility:auto;contain-intrinsic-size:auto 14rem}
-.grid a{display:block;height:100%;padding:.8rem;border:1px solid var(--line);border-radius:1rem;background:var(--card);color:var(--ink);text-decoration:none;overflow-wrap:break-word;hyphens:auto}
-.grid strong,.grid span{display:block;line-height:1.35}.grid strong{font-size:1rem}
-.grid span,.note{color:var(--soft);font-size:.9rem}
+.grid a{display:block;height:100%;padding:.6rem;border:1px solid var(--line);border-radius:1rem;background:var(--card);color:var(--ink);text-decoration:none;overflow-wrap:break-word;hyphens:auto}
+.grid svg{margin-bottom:.5rem;border-radius:.45rem;background:var(--tint)}
+.grid strong,.grid span{display:block;line-height:1.4}.grid strong{color:var(--dark);font-size:.95rem}
+.grid span,.note{color:var(--soft);font-size:.8125rem}
 .more{margin:1.2rem 0 0}
 svg{display:block;width:100%;height:auto}
 path{fill:none;stroke-linecap:round;stroke-linejoin:round}
-.o{stroke:var(--pale);stroke-width:3}.s{stroke:var(--brand);stroke-width:5}
-circle{fill:#bb4d2b}
+.o{stroke:var(--accent);stroke-width:7;opacity:.22}.s{stroke:var(--dark);stroke-width:3}
+.grid circle,.map circle{fill:var(--accent)}
 .find{display:grid;gap:1.6rem;align-items:center}
-.find figure{margin:0}
-.map{position:relative;overflow:hidden;aspect-ratio:1;border:1px solid var(--line);border-radius:1.2rem;background:#e9ece4}
+.find figure{margin:0}.find figcaption{margin-top:.5rem}
+.map{position:relative;overflow:hidden;aspect-ratio:1;border:1px solid var(--line);border-radius:1rem;background:#e9ece4}
 .map img{position:absolute;width:40%;height:40%}
 .map svg{position:absolute;inset:0}
 .map .o{stroke:#fff;stroke-width:12;opacity:.75}.map .s{stroke:#17543b;stroke-width:6}
 .map circle{stroke:#fff;stroke-width:3}
-.actions{display:flex;flex-wrap:wrap;gap:.6rem}
+.actions{display:flex;flex-wrap:wrap;gap:.5rem}
 .status{min-height:1.6em;margin:.8rem 0 0}
-@media(min-width:48rem){.find{grid-template-columns:1.1fr 1fr;gap:2.4rem}}
+@media(min-width:48rem){.find{grid-template-columns:7fr 5fr;gap:3rem}}
 @media(max-width:47.99rem){.actions .button{width:100%}}
+@media(max-width:38rem){header{gap:.2rem}nav{width:100%;padding:.15rem}nav a{padding-inline:.4rem;font-size:.75rem}}
 dl{display:grid;grid-template-columns:auto 1fr;gap:.3rem 1.2rem;margin:0 0 1.4rem}
 dt{color:var(--soft)}dd{margin:0;font-weight:650}
-footer{margin-top:3rem;padding-top:.4rem;border-top:1px solid var(--line)}
+ol{padding-left:1.3rem}
+footer{display:flex;flex-wrap:wrap;gap:.2rem 1.4rem;margin-top:2.5rem;padding-block:.4rem;border-top:1px solid var(--line);font-size:.8125rem}
+footer a{display:inline-flex;align-items:center;min-height:2.75rem}
 @media print{.actions,.filters,.search,header,footer{display:none}}
 """
+_BRAND: Final = (
+    '<a class="brand" href="/" aria-label="Paceasso GPS Art Wizzard"><svg viewBox="0 0 48 48" aria-hidden="true">'
+    '<rect x="2" y="2" width="44" height="44" rx="13" fill="#226047"/>'
+    '<path d="M24 38L10 27L8 10L20 17L28 17L40 10L38 27L24 38ZM28 24L31 22L34 24M19 29L24 32L29 29" stroke="#f1f2ba" stroke-width="2.5"/>'
+    '<circle cx="24" cy="38" r="2.5" fill="#f1f2ba"/><circle cx="17" cy="23" r="2" fill="#f1f2ba"/></svg>'
+    '<span><strong>Paceasso</strong><small>GPS Art Wizzard</small></span></a>'
+)
 
 
 def _number(value: float, language: str) -> str:
@@ -319,7 +340,8 @@ def _document(
     query: str | None = None,
 ) -> HTMLResponse:
     text = _TEXT[language]
-    other = "hu" if language == "en" else "en"
+    # The app speaks English; the Hungarian pages stay for those who arrive from a search.
+    english = '<a href="/drawings" hreflang="en" lang="en">In English</a>' if language == "hu" else ""
     title, lead = escape(title), escape(lead)
     preview = (
         f'<meta property="og:image" content="{_SITE}{image}">'
@@ -342,10 +364,9 @@ def _document(
         f'<meta property="og:title" content="{title}"><meta property="og:description" content="{lead}">'
         f'<meta property="og:url" content="{_SITE}{_address(page, language)}">{preview}'
         f'<link rel="icon" href="/favicon.svg" type="image/svg+xml"><style>{_STYLE}</style><script src="/ready-routes.js" defer></script></head>'
-        '<body><div class="page"><header><a class="brand" href="/">Paceasso</a>'
-        f'<a href="/{_FOLDERS[language]}">{text["all"]}</a>'
-        f'<a href="{_address(page, other)}{f"?{urlencode({'q': query})}" if query else ""}" hreflang="{other}" lang="{other}">{text["switch"]}</a></header>'
-        f'<main>{body}</main><footer><a href="/">{text["own"]}</a>'
+        f'<body><div class="page"><header>{_BRAND}<nav aria-label="{text["menu"]}"><a href="/#route-designer">{text["own"]}</a>'
+        f'<a href="/#gallery">{text["gallery"]}</a><a href="/{_FOLDERS[language]}" aria-current="{"page" if page == "/drawings" and query is None else "true"}">{text["ready"]}</a></nav></header>'
+        f'<main>{body}</main><footer>{english}'
         '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></footer></div></body></html>',
         status_code=status,
         headers={"Cache-Control": "public, max-age=3600" if status == 200 else "no-store"},
@@ -437,8 +458,8 @@ def _all_cities(language: str, status: int = 200) -> HTMLResponse:
     lead = text["all_lead"].format(finds=sum(counts), cities=len(counts))
     featured = ready_finds.featured()
     body = (
-        f'<h1>{text["all_heading"]}</h1><p class="lead">{text["missing"] if status == 404 else lead}</p>'
-        f'{_search_form(language)}{_cards(featured, language)}'
+        f'<section class="band"><h1>{text["all_heading"]}</h1><p class="lead">{text["missing"] if status == 404 else lead}</p>'
+        f'{_search_form(language)}</section>{_cards(featured, language)}'
         f'<h2>{text["popular"]}</h2>{_popular(language)}'
         f'<h2>{text["by_shape"]}</h2>{_shape_links(language)}'
         f'<h2>{text["all"]}</h2>{_places_by_letter(language)}'
@@ -455,7 +476,7 @@ def _near(language: str, name: str, center: geo.LatLon) -> HTMLResponse:
     first = {"query": name, "km": _number(finds[0]["away_km"], language), "city": _city_name(finds[0]["city"], language)}
     title, lead = text["near_title"].format(**first), text["near_lead"].format(**first)
     body = (
-        f'<h1>{escape(title)}</h1><p class="lead">{escape(lead)}</p>{_search_form(language, name)}{_cards(finds, language)}'
+        f'<section class="band"><h1>{escape(title)}</h1><p class="lead">{escape(lead)}</p>{_search_form(language, name)}</section>{_cards(finds, language)}'
         f'<h2>{text["by_shape"]}</h2>{_shape_links(language)}<h2>{text["popular"]}</h2>{_popular(language)}'
     )
     return _document(language, "/drawings", title, lead, body, query=name)
@@ -483,7 +504,7 @@ def _search(language: str, query: str) -> Response:
     title = (text["shape_title"] if finds else text["none"]).format(query=query, finds=len(finds))
     lead = text["shape_lead" if finds else "none_lead"]
     body = (
-        f'<h1>{escape(title)}</h1><p class="lead">{lead}</p>{_search_form(language, query)}'
+        f'<section class="band"><h1>{escape(title)}</h1><p class="lead">{lead}</p>{_search_form(language, query)}</section>'
         f'{_cards(finds or ready_finds.featured(), language)}'
         f'<h2>{text["by_shape"]}</h2>{_shape_links(language)}<h2>{text["popular"]}</h2>{_popular(language)}'
     )
@@ -511,8 +532,8 @@ def _one_city(language: str, slug: str, status: int = 200) -> HTMLResponse:
     one = "_one" if len(finds) == 1 else ""
     lead = text[f"city_lead{one}"].format(**values)
     body = (
-        f'<h1>{escape(text[f"city_heading{one}"].format(**values))}</h1>'
-        f'<p class="lead">{escape(text["missing"] if status == 404 else lead)}</p>{"" if one else _filters(finds, language)}{_city_cards(language, slug)}'
+        f'<section class="band"><h1>{escape(text[f"city_heading{one}"].format(**values))}</h1>'
+        f'<p class="lead">{escape(text["missing"] if status == 404 else lead)}</p>{"" if one else _filters(finds, language)}</section>{_city_cards(language, slug)}'
         f'<p class="more"><button class="button quiet" type="button" data-more hidden>{text["show_more"]}</button></p>'
         f'<h2>{text["others"]}</h2>{_city_links(language, ready_finds.around(slug, 12))}'
     )
@@ -546,7 +567,7 @@ def _one_drawing(language: str, slug: str, drawing: str) -> HTMLResponse:
     others = [other for other in data["finds"] if other is not find]
     start = find["street_preview"][0]
     body = (
-        f'<div class="find"><figure>{_map(find, _capital(label))}<figcaption class="note">{text["legend"]} © OpenStreetMap</figcaption></figure>'
+        f'<div class="band find"><figure>{_map(find, _capital(label))}<figcaption class="note">{text["legend"]} © OpenStreetMap</figcaption></figure>'
         f'<div><h1>{escape(_capital(label))}, {escape(name)}</h1>'
         f'<dl><dt>{text["distance"]}</dt><dd>{values["km"]} km {values["sport"]}</dd><dt>{text["place"]}</dt><dd>{escape(_capital(where))}<br>'
         f'<a href="https://www.openstreetmap.org/?mlat={start[0]}&amp;mlon={start[1]}#map=17/{start[0]}/{start[1]}" rel="noopener" target="_blank">{text["start"]}</a></dd>'
@@ -554,7 +575,7 @@ def _one_drawing(language: str, slug: str, drawing: str) -> HTMLResponse:
         f'<div class="actions" data-text="{escape(json.dumps(text["script"], ensure_ascii=False))}">'
         f'<button class="button" type="button" data-gpx="{escape(json.dumps(_request(find, data["city"]), ensure_ascii=False))}" hidden>{text["gpx"]}</button>'
         f'<button class="button quiet" type="button" data-share hidden>{text["share"]}</button>'
-        f'<a class="button quiet" href="{escape(planner_link(find, data["city"]))}">{text["create"]}</a>'
+        f'<a class="button quiet" rel="nofollow" href="{escape(planner_link(find, data["city"]))}">{text["create"]}</a>'
         '</div><p class="status" role="status"></p></div></div>'
         f'<h2>{text["how"]}</h2><ol>{"".join(f"<li>{step}</li>" for step in text["steps"])}</ol>'
         f'<p class="note">{text["safety"]}</p>'

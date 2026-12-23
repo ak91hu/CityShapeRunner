@@ -48,6 +48,15 @@ def test_a_drawing_page_is_readable_in_both_languages_and_names_its_picture():
     assert re.findall(r"<script[^>]*>", hungarian + english) == ['<script src="/ready-routes.js" defer>'] * 2
 
 
+def test_the_english_pages_stay_english_and_keep_crawlers_out_of_the_planner():
+    # Every planner link calculates a route from the shared daily quota.
+    for address in ("/drawings", "/drawings/szeged", "/drawings/szeged/heart-8-4-km"):
+        page = client.get(address).text
+        assert 'href="/rajzok' not in page.replace('hreflang="hu" href="https://paceasso.site/rajzok', "")
+        assert page.count("/?drawing=") == page.count('rel="nofollow" href="/?drawing=')
+    assert 'rel="nofollow" href="/?drawing=heart' in page
+
+
 def test_the_script_finds_its_hooks_and_the_request_matches_the_drawing():
     page = client.get("/rajzok/szeged/heart-8-4-km").text
     request = json.loads(unescape(re.search(r'data-gpx="([^"]+)"', page)[1]))

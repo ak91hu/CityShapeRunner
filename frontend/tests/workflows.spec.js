@@ -625,8 +625,7 @@ test("choosing cycling raises the suggested distance to its valid minimum", asyn
   const submittedPayload = await installSuccessfulGeneration(page);
   await page.goto("/");
 
-  await page.getByText("Other ways to start", { exact: true }).click();
-  await page.getByText("Choose city, activity, and distance").click();
+  await page.getByRole("radio", { name: "Suggest a shape" }).check();
   const distance = page.getByLabel("Distance", { exact: true });
   await distance.fill("3");
   await page.getByRole("radio", { name: "Cycling" }).check();

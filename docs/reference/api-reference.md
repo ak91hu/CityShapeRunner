@@ -351,8 +351,8 @@ Accepts exactly one of `place` (at most 180 characters) or `latitude` with
 
 Within 12 km of a prepared city it answers from stored finds (`ready: true`),
 preferring those within 30% of the wanted distance. Each was routed through
-Directions, passed every quality gate and was named from its line alone;
-`seen_as` holds that name. Elsewhere, a server with `SHAPE_GRAPH_ENABLED=true`
+Directions, passed every quality gate and had its line checked by an AI;
+`seen_as` is the name given to it. Elsewhere, a server with `SHAPE_GRAPH_ENABLED=true`
 compares the recognisable single-line templates with the OpenStreetMap streets
 within 1.5 km and returns at most nine previews (`ready: false`).
 
@@ -373,8 +373,8 @@ A prepared find also has `page`, the path of its public page.
 HTML pages without JavaScript, in English and Hungarian: all prepared cities,
 one city (`/drawings/szeged`) and one drawing
 (`/drawings/szeged/heart-8-4-km`). A drawing's button opens the planner with
-the same shared-find parameters that the planner's own links use, so the route
-is still generated and checked there. `/drawings/{city}/{drawing}.png` is the
+the same shared-find parameters that the planner's own links use; the planner
+generates and checks the route at once, without another button. `/drawings/{city}/{drawing}.png` is the
 1200×630 picture that chats and social networks show. Names come from the
 stored finds; an address whose drawing was removed answers `404` with
 `noindex` and the drawings that are ready.

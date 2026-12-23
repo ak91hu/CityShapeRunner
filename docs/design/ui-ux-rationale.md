@@ -88,7 +88,7 @@ The audit mapped each visible touchpoint to the user's next decision:
 | Touchpoint | Friction found | Implemented response |
 |---|---|---|
 | Arrival | “Planner” and “lab” describe the product's machinery rather than the user's outcome. | The navigation now says “Create route”, the heading promises GPS art on real streets, and the decorative “Live route lab” label was removed. |
-| Route request | Three valid starting methods were present without a clear relationship. | Free text remains the single primary path. Separate fields and image input are grouped under “Other ways to start”; the simpler structured path appears before the specialist image path. |
+| Route request | Three valid starting methods were present without a clear relationship. | One row names every way to start and shows one at a time. Free text comes first and is preselected; the simpler structured path appears before the map and image paths. |
 | Request confirmation | Immediate generation gave users no calm checkpoint for correcting an interpretation. | A required, inexpensive review step now shows the understood drawing, place, activity, and distance before the user starts route search. |
 | Form completion | Optional shape choices could be mistaken for a required step. | The common-shape legend now marks the choices as optional, while labels remain visible above every input. |
 | Waiting | Users need reassurance without fabricated server progress. | The real elapsed time, cancel action, plain-language messages, reduced-motion handling, and illustrative-stage disclosure remain; internal “lab” terminology does not. |

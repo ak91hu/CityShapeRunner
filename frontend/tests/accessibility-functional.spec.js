@@ -19,8 +19,13 @@ test("the main action follows the idea directly in reading and keyboard order", 
   await prompt.focus();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "Review request", exact: true })).toBeFocused();
-  const ordered = await page.evaluate(() => document.querySelector(".prompt-actions").getBoundingClientRect().bottom
-    <= document.querySelector(".idea-picker").getBoundingClientRect().top);
+  // The examples follow it: below on a phone, beside it on a wide screen.
+  const ordered = await page.evaluate(() => {
+    const [action, examples] = [".prompt-actions", ".idea-picker"].map((name) => document.querySelector(name));
+    const [first, second] = [action, examples].map((element) => element.getBoundingClientRect());
+    return Boolean(action.compareDocumentPosition(examples) & Node.DOCUMENT_POSITION_FOLLOWING)
+      && (first.bottom <= second.top || first.right <= second.left);
+  });
   expect(ordered).toBe(true);
   await accessible(page);
   await prompt.fill("");
@@ -51,7 +56,6 @@ test("checking a request prevents duplicate submissions and recovers cleanly", a
 
 test("choosing an example reveals its complete request before review", async ({ page }) => {
   await page.goto("/");
-  await expect(page.locator(".idea-picker")).toContainText("Examples include a place, activity, and distance");
   const chosen = page.locator(".idea-picker .idea-chip").first();
   await chosen.click();
   await expect(page.getByLabel("Drawing and location")).toBeFocused();
@@ -62,12 +66,12 @@ test("choosing an example reveals its complete request before review", async ({ 
 });
 
 test("all starting methods and optional review settings have accessible controls", async ({ page }) => {
-  // Four full axe scans share this case's budget, especially on Firefox/WebKit.
+  // Five full axe scans share this case's budget, especially on Firefox/WebKit.
   test.slow();
   await page.route("**/shape-templates", route => route.fulfill({ contentType: "application/json", body: JSON.stringify({ shapes: [{ id: "heart", label: "Heart" }] }) }));
   await page.goto("/");
-  for (const name of ["Suggest a shape", "Place on map", "Use image link"]) {
-    await page.getByRole("button", { name, exact: true }).click();
+  for (const name of ["Suggest a shape", "Place on map", "Use image link", "Describe it"]) {
+    await page.getByRole("radio", { name, exact: true }).check();
     await accessible(page);
     await fits(page);
   }

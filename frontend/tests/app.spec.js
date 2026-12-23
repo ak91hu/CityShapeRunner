@@ -339,8 +339,7 @@ test("designer controls are accessible and fit a narrow viewport", async ({ page
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
   await expect(page.getByText("Planner online")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Review request" })).toBeEnabled();
-  await page.getByText("Other ways to start", { exact: true }).click();
-  await page.getByText("Choose city, activity, and distance").click();
+  await page.getByRole("radio", { name: "Suggest a shape" }).check();
   await expect(page.getByLabel("City", { exact: true })).toBeVisible();
   await expect(page.getByRole("group", { name: "Activity" })).toBeVisible();
   await expect(page.getByLabel("Distance", { exact: true })).toBeVisible();
@@ -392,6 +391,7 @@ test("designer controls are accessible and fit a narrow viewport", async ({ page
   await expect(page.getByLabel("City", { exact: true }).locator('option[value="Stockholm"]')).toHaveCount(1);
   await expect(page.getByLabel("City", { exact: true }).locator('option[value="Kraków"]')).toHaveCount(1);
   await expect(page.getByLabel("City", { exact: true }).locator('option[value="Timișoara"]')).toHaveCount(1);
+  await page.getByRole("radio", { name: "Describe it" }).check();
   await page.getByText("More shapes, letters, and numbers").click();
   await expect(page.locator(".idea-catalog").getByRole("button")).toHaveCount(158);
   const catalogue = page.locator(".idea-catalog");
@@ -521,8 +521,7 @@ test("smart suggestion validates inputs and submits the selected city, activity,
   });
   await page.goto("/");
 
-  await page.getByText("Other ways to start", { exact: true }).click();
-  await page.getByText("Choose city, activity, and distance").click();
+  await page.getByRole("radio", { name: "Suggest a shape" }).check();
   await page.getByLabel("City", { exact: true }).selectOption("Pécs");
   await page.getByRole("radio", { name: "Cycling" }).check();
   await page.getByLabel("Distance", { exact: true }).fill("25");

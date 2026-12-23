@@ -173,10 +173,10 @@ test("city picks appear for curated destinations and fill the prompt", async ({ 
   );
   await page.goto("/");
   // The suggestion form's city select contains the accented lakeshore name.
-  await page.getByText("Other ways to start", { exact: true }).click();
-  await page.locator(".suggest-panel summary").click();
+  await page.getByRole("radio", { name: "Suggest a shape" }).check();
   const citySelect = page.locator("#suggest-city");
   await citySelect.selectOption({ label: "Balatonfüred" });
+  await page.getByRole("radio", { name: "Describe it" }).check();
 
   const strip = page.getByRole("region", { name: "Route inspiration" });
   await expect(strip).toBeVisible();
