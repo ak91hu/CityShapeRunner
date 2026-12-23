@@ -212,7 +212,8 @@ Creating one routes and checks it again, and each has a public page in English
 `SHAPE_GRAPH_ENABLED=true` any other place can be searched live. See the
 [measurements and limits](docs/reports/2026-12-22-street-finds.md). How the
 Hungarian drawings were chosen, and how to prepare more cities on a
-workstation, is in the [Hungarian drawings report](docs/reports/2026-12-22-hungarian-drawings.md).
+workstation, is in the [Hungarian drawings report](docs/reports/2026-12-22-hungarian-drawings.md);
+the current numbers are in [Three thousand drawings](docs/reports/2026-12-23-three-thousand-drawings.md).
 
 ## Follow the route on a phone
 
@@ -380,7 +381,7 @@ when their detail needs more road-network resolution. They are starting points,
 not guarantees: the result still depends on local connectivity, access rules,
 and route-provider coverage. Cat, dog, bird, and bat now have separate
 route-readable outlines and distinct catalog markers. A rotation-, scale-,
-start-, and direction-independent audit checks every pair in the 164-template
+start-, and direction-independent audit checks every pair in the 210-template
 registry; see the [shape-template research and uniqueness guard](docs/skills/shape-template-uniqueness.md).
 
 The structured city picker follows the [KSH 2025 list of Hungary's 50 largest

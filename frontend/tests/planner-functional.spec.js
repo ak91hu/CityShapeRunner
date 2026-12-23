@@ -31,7 +31,7 @@ test("primary navigation links reach each planner section", async ({ page }) => 
     page.getByRole("heading", { level: 1, name: "Create GPS art on real streets." }),
   ).toBeVisible();
   await expect(page.getByRole("link", { name: "Create route" })).toBeVisible();
-  await expect(page.getByText("Step 1 of 3")).toBeVisible();
+  await expect(page.locator('.planner-progress [aria-current="step"]')).toContainText("Describe your idea");
   await expect(page.getByText(/surprise me|need inspiration/i)).toHaveCount(0);
   await expect(page.getByText("Map data © OpenStreetMap contributors")).toHaveCount(0);
   expect(await page.locator("body").evaluate((element) => getComputedStyle(element).backgroundImage))

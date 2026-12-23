@@ -213,6 +213,8 @@ const HUNGARIAN_SHAPE_IDEAS = [
   { glyph: "⛩️", label: "Folk gate", category: "Hungarian ideas", prompt: "a folk gate bike route in Szentendre, about 30 km" },
 ];
 
+const HUNGARIAN_VISITOR = typeof navigator !== "undefined" && /^hu\b/i.test(navigator.language ?? "");
+const READY_PAGES = HUNGARIAN_VISITOR ? "/rajzok" : "/drawings";
 const QUICK_IDEAS = [...CORE_IDEAS, ...ADDITIONAL_SHAPE_IDEAS, ...HUNGARIAN_SHAPE_IDEAS];
 // Choose once per page, including React's development remounts and fast reloads.
 const INITIAL_EXAMPLE_PROMPT = (() => {
@@ -5444,6 +5446,7 @@ export default function App() {
           >
             Gallery
           </a>
+          <a href={READY_PAGES}>Ready routes</a>
           {result && !loading && (
             <a
               href="#route-result"
@@ -5498,6 +5501,15 @@ export default function App() {
           </div>
         </fieldset>
         {appView === "planner" && !loading && plannerStep !== "result" && (
+        <>
+        {plannerStep === "idea" && planningMode === "personal" && (
+          <ReadyDrawings
+            items={streetCatalog.featured}
+            cities={streetCatalog.cities}
+            pages={READY_PAGES}
+            hungarian={HUNGARIAN_VISITOR}
+          />
+        )}
         <section
           className="workspace generator-stage"
           id="route-designer"
@@ -5508,8 +5520,15 @@ export default function App() {
             <p className="planner-intro-copy">
               {planningMode === "group"
                 ? "Plan one connected street drawing, then assign distances that fit your group and combine the recorded outings. The route distance below is for the whole drawing."
-                : "Describe a drawing and a place. We’ll fit it to connected streets, compare the strongest routes, and prepare the one you can actually follow."}
+                : "Describe your own drawing and get a GPX that follows connected streets."}
             </p>
+            {planningMode === "group" && <a className="button button--secondary" href="#group-event-resume">Open a saved event</a>}
+          </div>
+
+          <div className="group-entry" id="group-event-resume" hidden={planningMode !== "group"}>
+            <GroupWorkspace saveFile={saveFile} onOpenCampaignBuilder={() => setCampaignBuilderOpen(true)} renderCompletion={props => <ArtRescueCard {...props} />} />
+          </div>
+          <div className="designer-card" id="own-drawing">
             <ol className="planner-proof planner-progress" aria-label="Route creation progress">
               <li aria-current={plannerStep === "idea" ? "step" : undefined}>
                 <strong>1</strong><span>Describe your idea</span>
@@ -5519,19 +5538,8 @@ export default function App() {
               </li>
               <li><strong>3</strong><span>{planningMode === "group" ? "Choose and assign sections" : "Choose and download"}</span></li>
             </ol>
-            <p className="planner-safety-note">
-              You can compare the street route with the original drawing before downloading anything.
-            </p>
-            {planningMode === "group" && <a className="button button--secondary" href="#group-event-resume">Open a saved event</a>}
-          </div>
-
-          <div className="group-entry" id="group-event-resume" hidden={planningMode !== "group"}>
-            <GroupWorkspace saveFile={saveFile} onOpenCampaignBuilder={() => setCampaignBuilderOpen(true)} renderCompletion={props => <ArtRescueCard {...props} />} />
-          </div>
-          <div className="designer-card">
             <div className="card-heading">
               <div>
-                <span className="step-label">Step {plannerStep === "review" ? "2" : "1"} of 3</span>
                 <h2 ref={reviewHeadingRef} tabIndex={-1}>{plannerStep === "review" ? "Check your request" : searchingStreets ? (streetsSearchable ? "See what your streets draw" : "Open a shared drawing") : "Describe your route"}</h2>
                 <p>
                   {plannerStep === "review"
@@ -5573,23 +5581,6 @@ export default function App() {
               />
             </div>
             <div hidden={searchingStreets}>
-
-            {plannerStep === "idea" && (
-              <div className="planner-start-links" role="group" aria-label="Choose how to start">
-                <p>Prefer a guided start?</p>
-                <div>
-                  {[
-                    ["Suggest a shape", "planner-start-fields", fieldsStartRef],
-                    ["Place on map", "planner-start-map", mapStartRef],
-                    ["Use image link", "planner-start-image", imageStartRef],
-                  ].map(([label, target, panelRef]) => (
-                    <button key={target} type="button" aria-controls={target} onClick={() => openStartPanel(panelRef)}>
-                      {label}<span aria-hidden="true">↓</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
 
             <form onSubmit={handleSubmit} noValidate>
               <div className="planner-idea-step" hidden={plannerStep !== "idea"}>
@@ -5655,17 +5646,22 @@ export default function App() {
 
               {plannerStep === "idea" && plannerActions}
 
-              {plannerStep === "idea" && streetCatalog.featured.length > 0 && (
-                <ReadyDrawings
-                  items={streetCatalog.featured}
-                  disabled={loading}
-                  onCreate={createFind}
-                  onMore={() => {
-                    setIdeaSource("streets");
-                    window.requestAnimationFrame(() => document.getElementById("find-place")?.focus());
-                  }}
-                />
-              )}
+            {plannerStep === "idea" && (
+              <div className="planner-start-links" role="group" aria-label="Choose how to start">
+                <p>Or start another way</p>
+                <div>
+                  {[
+                    ["Suggest a shape", "planner-start-fields", fieldsStartRef],
+                    ["Place on map", "planner-start-map", mapStartRef],
+                    ["Use image link", "planner-start-image", imageStartRef],
+                  ].map(([label, target, panelRef]) => (
+                    <button key={target} type="button" aria-controls={target} onClick={() => openStartPanel(panelRef)}>
+                      {label}<span aria-hidden="true">↓</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
               <fieldset className="idea-picker">
                 <legend>Example requests <span className="optional-label">Optional</span></legend>
@@ -6344,6 +6340,7 @@ export default function App() {
               </figcaption>
             </figure>
         </section>
+        </>
         )}
 
         {appView === "planner" && loading && (

@@ -36,31 +36,65 @@ function findOf(item, sport, place) {
   };
 }
 
-/** A few checked drawings for visitors who have not opened the street search. */
-export function ReadyDrawings({ items, disabled, onCreate, onMore }) {
+const READY_TEXT = {
+  en: {
+    title: (total) => `${total} ready-made GPS drawings`,
+    lead: (places) => `Pick one, download the GPX, and go. They wait in ${places} places, already checked on connected streets.`,
+    field: "City or drawing", hint: "e.g. Budapest or heart", search: "Search", places: "Most drawings",
+    all: (total) => `Browse all ${total} drawings`, own: "Create your own drawing", km: (km) => `${km}\u00a0km`,
+  },
+  hu: {
+    title: (total) => `${total} kész GPS‑rajz vár rád`,
+    lead: (places) => `Válassz egyet, töltsd le a GPX-et, és indulhatsz. ${places} településen, összefüggő utcákon ellenőrizve.`,
+    field: "Település vagy rajz", hint: "pl. Szeged vagy szív", search: "Keresés", places: "Itt van a legtöbb",
+    all: (total) => `Mind a ${total} rajz`, own: "Saját rajzot tervezek (angolul)", km: (km) => `${String(km).replace(".", ",")}\u00a0km`,
+  },
+};
+
+/** The prepared drawings come first: most visitors want to run one, not to design one. */
+export function ReadyDrawings({ items, cities, pages, hungarian }) {
+  if (items.length === 0) return null;
+  const language = hungarian ? "hu" : "en";
+  const text = READY_TEXT[language];
+  const total = cities.reduce((sum, { finds }) => sum + finds, 0).toLocaleString(language, { useGrouping: "always" });
+  const popular = [...cities].sort((a, b) => b.finds - a.finds).slice(0, FIRST_CITIES);
   return (
-    <section className="ready-drawings" aria-labelledby="ready-drawings-title">
-      <h3 id="ready-drawings-title">Or take a ready route</h3>
-      <p className="field-help">Already checked on real streets. One tap creates the route.</p>
-      <ul>
-        {items.slice(0, 3).map((item) => (
-          <li key={`${item.shape}-${item.city}`}>
-            <button
-              type="button"
-              disabled={disabled}
-              onClick={() => {
-                const { prompt, payload } = findRequest(findOf(item));
-                onCreate(prompt, payload);
-              }}
-            >
-              <FindPreview outline={item.outline} streets={item.street_preview} />
-              <strong>{item.label}</strong>
-              <span>{item.city}, {item.distance_km} km {item.sport === "bike" ? "ride" : "run"}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      <button type="button" className="button button--quiet" onClick={onMore}>See ready routes by city</button>
+    <section className="ready-drawings" aria-labelledby="ready-drawings-title" lang={language}>
+      <div className="ready-drawings-start">
+        <h2 id="ready-drawings-title">{text.title(total)}</h2>
+        <p>{text.lead(cities.length)}</p>
+        <form action={pages} role="search">
+          <label htmlFor="ready-place">{text.field}</label>
+          <div>
+            <input id="ready-place" type="search" name="q" list="ready-places" maxLength={60} placeholder={text.hint} required />
+            <button type="submit" className="button button--primary">{text.search}</button>
+          </div>
+          <datalist id="ready-places">{cities.map(({ name }) => <option key={name} value={name} />)}</datalist>
+        </form>
+        <h3>{text.places}</h3>
+        <ul className="ready-drawings-places">
+          {popular.map(({ name, finds }) => (
+            <li key={name}><a href={`${pages}?q=${encodeURIComponent(name)}`}>{name} <small>{finds}</small></a></li>
+          ))}
+        </ul>
+      </div>
+      <div className="ready-drawings-examples">
+        <ul>
+          {items.map((item) => (
+            <li key={item.page}>
+              <a href={item.page.replace("/drawings", pages)}>
+                <FindPreview outline={item.outline} streets={item.street_preview} />
+                <strong>{hungarian ? item.label_hu : item.label}</strong>
+                <span>{item.city}, {text.km(item.distance_km)}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+        <div className="ready-drawings-next">
+          <a className="button button--primary" href={pages}>{text.all(total)}</a>
+          <a className="button button--secondary" href="#own-drawing">{text.own}</a>
+        </div>
+      </div>
     </section>
   );
 }

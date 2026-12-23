@@ -153,7 +153,8 @@ test("the street search reflows at 320 CSS pixels", async ({ page }) => {
 });
 
 const ready = (shape, label, city) => ({
-  ...find(shape, label, true), sport: "run", seen_as: shape, away_km: null, ...(city ? { city } : {}),
+  ...find(shape, label, true), sport: "run", seen_as: shape, away_km: null,
+  page: `/drawings/pecs/${shape}-10-6-km`, label_hu: { cat: "macska", heart: "szív" }[shape], ...(city ? { city } : {}),
 });
 
 async function mockCatalog(page, catalog) {
@@ -187,24 +188,47 @@ test("a small server offers its prepared cities and checked drawings", async ({ 
   expect(generation.requests[0].map_placement).toEqual(report.finds[0].placement);
 });
 
-test("ready drawings are one tap away before the search is opened", async ({ page }) => {
+test("ready drawings and their search are on the first screen", async ({ page }) => {
   await mockCatalog(page, {
     anywhere: false,
     cities: [{ name: "Pécs", finds: 12 }],
-    featured: [ready("cat", "Cat", "Pécs"), ready("heart", "Heart", "Pécs")],
+    featured: [
+      ready("cat", "Cat", "Pécs"),
+      ready("heart", "Heart", "Pécs"),
+    ],
   });
-  const generation = await mockGeneration(page);
   await page.goto("/");
-  const strip = page.getByRole("region", { name: "Or take a ready route" });
-  await expect(strip.getByRole("listitem")).toHaveCount(2);
-  const accessibility = await new AxeBuilder({ page }).include(".designer-card").analyze();
+  const strip = page.getByRole("region", { name: "12 ready-made GPS drawings" });
+  await expect(strip.getByRole("heading", { level: 2 })).toBeInViewport();
+  await expect(strip.getByRole("link", { name: "Browse all 12 drawings" })).toHaveAttribute("href", "/drawings");
+  await expect(strip.getByRole("link", { name: "Pécs 12" })).toHaveAttribute("href", "/drawings?q=P%C3%A9cs");
+  const accessibility = await new AxeBuilder({ page }).include(".ready-drawings").analyze();
   expect(accessibility.violations).toEqual([]);
-  await strip.getByRole("button", { name: "See ready routes by city" }).click();
-  await expect(page.getByLabel("Where do you run or ride?")).toBeFocused();
-  await page.getByRole("radio", { name: "I have an idea" }).check();
-  await strip.getByRole("button", { name: /Cat/ }).click();
-  await expect(page.locator("#route-result")).toBeVisible();
-  expect(generation.requests[0].map_placement).toEqual(report.finds[0].placement);
+  await page.route("**/drawings?*", (route) => route.fulfill({ contentType: "text/html", body: "<h1>Found</h1>" }));
+  await strip.getByRole("combobox", { name: "City or drawing" }).fill("Pécs");
+  await strip.getByRole("button", { name: "Search" }).click();
+  await expect(page).toHaveURL(/\/drawings\?q=P%C3%A9cs$/);
+  await page.goto("/");
+  await expect(strip.getByRole("link", { name: /^Cat/ })).toHaveAttribute("href", "/drawings/pecs/cat-10-6-km");
+  await strip.getByRole("link", { name: "Create your own drawing" }).click();
+  await expect(page.getByRole("heading", { name: "Describe your route" })).toBeInViewport();
+});
+
+test.describe("a Hungarian visitor", () => {
+  test.use({ locale: "hu-HU" });
+  test("reads about the ready drawings in Hungarian", async ({ page }) => {
+    await mockCatalog(page, {
+      anywhere: false,
+      cities: [{ name: "Pécs", finds: 1200 }],
+      featured: [ready("cat", "Cat", "Pécs")],
+    });
+    await page.goto("/");
+    const strip = page.locator(".ready-drawings");
+    await expect(strip).toHaveAttribute("lang", "hu");
+    await expect(strip.getByRole("heading", { level: 2 })).toHaveText(/^1\s200 kész GPS.rajz vár rád$/);
+    await expect(strip.getByRole("link", { name: /^macska/i })).toHaveAttribute("href", "/rajzok/pecs/cat-10-6-km");
+    await expect(strip.getByRole("link", { name: /Mind a/ })).toHaveAttribute("href", "/rajzok");
+  });
 });
 
 test("long lists open in steps and the activity updates prepared results", async ({ page }) => {

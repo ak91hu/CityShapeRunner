@@ -52,7 +52,7 @@ requires map review where a result does not pass automatically.
 
 ## Baseline recommendation list
 
-The following audit is produced by the same 164-template ranker used at runtime.
+The following audit is produced by the same 210-template ranker used at runtime.
 It shows three starting candidates for a typical 8 km run and 25 km ride.
 These are not fixed city mascots: changing distance or activity changes the
 detail budget, and live placement and routing can change the final winner.
@@ -62,47 +62,47 @@ detail budget, and live placement and routing can change the final winner.
 | Alsóörs | square, paper_plane, diamond | square, diamond, clover |
 | Aszófő | square, paper_plane, diamond | square, diamond, clover |
 | Ábrahámhegy | square, paper_plane, diamond | square, diamond, clover |
-| Badacsonytomaj | square, clover, diamond | square, clover, diamond |
-| Badacsonytördemic | square, clover, diamond | square, clover, diamond |
+| Badacsonytomaj | square, clover, magnifying_glass | square, clover, magnifying_glass |
+| Badacsonytördemic | square, clover, magnifying_glass | square, clover, magnifying_glass |
 | Balatonakali | square, paper_plane, diamond | square, diamond, clover |
 | Balatonakarattya | square, paper_plane, diamond | square, diamond, clover |
 | Balatonalmádi | square, paper_plane, diamond | square, diamond, clover |
-| Balatonberény | square, drum, diamond | drum, square, diamond |
-| Balatonboglár | square, drum, diamond | drum, square, diamond |
+| Balatonberény | square, drum, trousers | trousers, drum, square |
+| Balatonboglár | square, drum, trousers | battery, drum, square |
 | Balatonederics | banana, square, diamond | square, paper_plane, diamond |
-| Balatonfenyves | square, drum, diamond | drum, square, diamond |
-| Balatonfőkajár | banana, square, diamond | drum, square, diamond |
-| Balatonföldvár | square, drum, diamond | drum, square, diamond |
-| Balatonfüred | square, drum, diamond | drum, square, diamond |
+| Balatonfenyves | square, drum, trousers | trousers, drum, square |
+| Balatonfőkajár | banana, square, trousers | battery, drum, square |
+| Balatonföldvár | square, drum, trousers | battery, drum, square |
+| Balatonfüred | square, drum, trousers | battery, drum, square |
 | Balatonfűzfő | square, paper_plane, diamond | square, diamond, clover |
 | Balatongyörök | banana, square, diamond | square, paper_plane, diamond |
 | Balatonkenese | square, paper_plane, diamond | square, diamond, clover |
-| Balatonkeresztúr | square, drum, diamond | drum, square, diamond |
-| Balatonlelle | square, drum, diamond | drum, square, diamond |
-| Balatonmáriafürdő | square, drum, diamond | drum, square, diamond |
-| Balatonőszöd | square, drum, diamond | drum, square, diamond |
-| Balatonrendes | square, clover, diamond | square, clover, diamond |
-| Balatonszabadi | square, drum, diamond | drum, square, diamond |
-| Balatonszárszó | square, drum, diamond | drum, square, diamond |
-| Balatonszemes | square, drum, diamond | drum, square, diamond |
-| Balatonszentgyörgy | square, drum, diamond | drum, square, diamond |
+| Balatonkeresztúr | square, drum, trousers | trousers, drum, square |
+| Balatonlelle | square, drum, trousers | battery, drum, square |
+| Balatonmáriafürdő | square, drum, trousers | trousers, drum, square |
+| Balatonőszöd | square, drum, trousers | trousers, drum, square |
+| Balatonrendes | square, clover, magnifying_glass | square, clover, magnifying_glass |
+| Balatonszabadi | square, drum, trousers | battery, drum, square |
+| Balatonszárszó | square, drum, trousers | trousers, drum, square |
+| Balatonszemes | square, drum, trousers | battery, drum, square |
+| Balatonszentgyörgy | square, drum, trousers | trousers, drum, square |
 | Balatonszepezd | square, paper_plane, diamond | square, diamond, clover |
 | Balatonudvari | square, paper_plane, diamond | square, diamond, clover |
-| Balatonvilágos | square, drum, diamond | drum, square, diamond |
+| Balatonvilágos | square, drum, trousers | trousers, drum, square |
 | Csopak | square, paper_plane, diamond | square, diamond, clover |
 | Fonyód | banana, square, diamond | square, paper_plane, diamond |
-| Gyenesdiás | square, drum, diamond | drum, square, diamond |
-| Keszthely | square, drum, diamond | drum, square, diamond |
+| Gyenesdiás | square, drum, trousers | battery, drum, square |
+| Keszthely | square, trousers, drum | battery, drum, square |
 | Kővágóörs | square, paper_plane, diamond | square, diamond, clover |
-| Örvényes | square, clover, diamond | square, clover, diamond |
-| Paloznak | square, clover, diamond | square, clover, diamond |
+| Örvényes | square, clover, magnifying_glass | square, clover, magnifying_glass |
+| Paloznak | square, clover, magnifying_glass | square, clover, magnifying_glass |
 | Révfülöp | square, paper_plane, diamond | square, diamond, clover |
-| Siófok | square, drum, diamond | drum, square, diamond |
-| Szántód | square, drum, diamond | drum, square, diamond |
-| Szigliget | square, clover, diamond | square, clover, diamond |
-| Tihany | square, clover, diamond | square, clover, diamond |
+| Siófok | square, trousers, drum | battery, drum, square |
+| Szántód | square, drum, trousers | trousers, drum, square |
+| Szigliget | square, clover, magnifying_glass | square, clover, magnifying_glass |
+| Tihany | square, clover, magnifying_glass | square, clover, magnifying_glass |
 | Vonyarcvashegy | banana, square, diamond | square, paper_plane, diamond |
-| Zamárdi | square, drum, diamond | drum, square, diamond |
+| Zamárdi | square, drum, trousers | battery, drum, square |
 | Zánka | square, paper_plane, diamond | square, diamond, clover |
 
 The shortlist stays deliberately conservative in small shore settlements.

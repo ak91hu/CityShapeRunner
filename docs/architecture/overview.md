@@ -126,7 +126,7 @@ explicit without coupling the current runtime to one.
   `on_roads=false`, the orchestrator routes the remaining preflight-ranked
   drafts in order and selects the first connected result. Only after a street
   route exists can normal quality refinement begin.
-- Smart suggestions score the complete 164-template registry against continuous
+- Smart suggestions score the complete 210-template registry against continuous
   city traits, activity, and distance. Up to three high-scoring continuous
   shapes from different geometry families are measured on the real road
   network. A primary route that already passes both quality gates is accepted

@@ -50,7 +50,7 @@ paceasso = "gps_art_wizzard.main:run"
 include = ["gps_art_wizzard*"]
 
 [tool.setuptools.package-data]
-"gps_art_wizzard" = ["ready_finds/*.json"]
+"gps_art_wizzard" = ["hungarian_places.json", "ready_finds/*.json"]
 "gps_art_wizzard.prompts" = ["*.txt"]
 
 [tool.setuptools.data-files]

@@ -7,6 +7,7 @@ every prepared city and drawing has a small page in English and Hungarian.
 from __future__ import annotations
 
 import io
+import json
 import math
 import threading
 from functools import lru_cache
@@ -16,7 +17,7 @@ from urllib.parse import urlencode
 
 import numpy as np
 from fastapi import APIRouter, Response
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from PIL import Image, ImageDraw
 
 from ..tools import geo, ready_finds
@@ -27,32 +28,11 @@ router = APIRouter(include_in_schema=False)
 _SITE = "https://paceasso.site"
 _FOLDERS: Final = {"en": "drawings", "hu": "rajzok"}
 _IMAGE_SIZE = (1200, 630)
+_SHOWN_OF_SHAPE = 48
 # Drawing needs a 9 MB canvas, and a crawler may ask for many images at once.
 _image_slot = threading.Lock()
 
 _HUNGARIAN_CITIES: Final = {"Milan": "Milánó", "Turin": "Torinó"}
-HUNGARIAN_LABELS: Final[dict[str, str]] = {
-    "acorn": "makk", "airplane": "repülőgép", "anchor": "horgony", "apple": "alma", "arrow": "nyíl",
-    "bat": "denevér", "bear": "medve", "bell": "harang", "bottle": "palack", "bow_tie": "csokornyakkendő",
-    "butterfly": "pillangó", "cactus": "kaktusz", "camel": "teve", "candle": "gyertya", "car": "autó",
-    "castle": "vár", "cat": "macska", "chess_pawn": "sakkgyalog", "christmas_stocking": "karácsonyi zokni",
-    "cowboy_boot": "cowboycsizma", "crown": "korona", "dachshund": "tacskó", "dinosaur": "dinoszaurusz",
-    "dog": "kutya", "duck": "kacsa", "elephant": "elefánt", "fish": "hal", "flame": "láng",
-    "flamingo": "flamingó", "flower": "virág", "ghost": "szellem", "gingerbread_man": "mézeskalács ember",
-    "giraffe": "zsiráf", "glasses": "szemüveg", "guitar": "gitár", "hammer": "kalapács", "heart": "szív",
-    "high_heel": "magas sarkú cipő", "horseshoe": "patkó", "hourglass": "homokóra", "house": "ház",
-    "ice_cream": "fagylalt", "kangaroo": "kenguru", "key": "kulcs", "kite": "papírsárkány",
-    "lighthouse": "világítótorony", "lightning": "villám", "llama": "láma", "moon": "hold", "mountain": "hegy",
-    "mushroom": "gomba", "note": "hangjegy", "octopus": "polip", "paprika": "paprika",
-    "peace_hand": "békejel kézzel", "penguin": "pingvin", "pine_tree": "fenyőfa", "rabbit": "nyúl",
-    "reindeer": "rénszarvas", "robot": "robot", "rocket": "rakéta", "rooster": "kakas",
-    "rubber_duck": "gumikacsa", "sailboat": "vitorlás", "saxophone": "szaxofon", "seahorse": "csikóhal",
-    "shark": "cápa", "snail": "csiga", "snake": "kígyó", "snowman": "hóember", "speech_bubble": "szövegbuborék",
-    "star": "csillag", "stegosaurus": "stegosaurus", "submarine": "tengeralattjáró", "swan": "hattyú",
-    "sword": "kard", "teapot": "teáskanna", "tent": "sátor", "tree": "fa", "trophy": "serleg",
-    "tulip": "tulipán", "turtle": "teknős", "umbrella": "esernyő", "whale": "bálna", "windmill": "szélmalom",
-    "wine_glass": "borospohár", "witch_hat": "boszorkánykalap",
-}
 
 _TEXT: Final[dict[str, dict[str, Any]]] = {
     "en": {
@@ -62,24 +42,44 @@ _TEXT: Final[dict[str, dict[str, Any]]] = {
         "run": "run", "bike": "ride",
         "all_title": "GPS art routes by city: free GPX",
         "all_heading": "GPS art routes, ready to run",
-        "all_lead": "{finds} drawings in {cities} cities. Each one follows connected streets, and an AI recognised it from the line alone. Free, without an account.",
+        "all_lead": "{finds} drawings in {cities} places. Each one follows connected streets, and an AI recognised it from the line alone. Free, without an account.",
         "city_title": "{city}: {finds} GPS art routes, free GPX",
         "city_heading": "GPS art routes in {city}",
         "city_lead": "{finds} drawings that the streets of {city} already hold, from {shortest} to {longest} km. Choose one to see its line and download the route.",
+        "city_title_one": "{city}: a GPS art route, free GPX", "city_heading_one": "GPS art route in {city}",
+        "city_lead_one": "One drawing that the streets of {city} already hold, {longest} km long. Open it to see its line and download the route.",
         "find_title": "{label} GPS art in {city}, {km} km {sport}",
         "find_lead": "A {km} km {sport} that draws this on the map: {label}. It lies {where}.",
         "distance": "Distance", "place": "Place", "likeness": "Likeness to the drawing",
-        "create": "Create this route and get the GPX",
+        "create": "Open in the planner", "gpx": "Get the GPX", "share": "Share", "start": "Start point on the map",
         "steps": (
-            "Press the button. The planner checks the route again on today's street map.",
+            "Press “Get the GPX”. The route is checked again on today's street map.",
             "Download the GPX for your watch, or follow the line on your phone.",
             "Start recording at the red dot and follow the line to the end.",
         ),
         "how": "How to draw it",
         "safety": "Automatic checks do not see traffic, roadworks, or closed gates. Look at the route before you set out.",
-        "more": "More drawings in {city}", "others": "Other cities", "all": "All cities",
+        "more": "More drawings in {city}", "others": "Nearby", "all": "All places",
         "own": "Draw something else", "missing": "That page no longer exists. These drawings are ready now.",
         "switch": "Magyarul", "legend": "The green line is the street route. The pale line is the drawing.",
+        "search": "City or drawing", "search_hint": "For example Budapest or heart", "go": "Search",
+        "popular": "Most drawings", "by_shape": "Browse by drawing",
+        "shape_title": "“{query}”: {finds} GPS art routes", "none": "No ready drawing for “{query}”",
+        "none_lead": "Try another city or drawing, or describe your own idea in the planner.",
+        "shape_lead": "The clearest version from each city.",
+        "near_title": "GPS art routes near {query}", "near_away": "{km} km away",
+        "near_lead": "{query} has no drawing of its own yet. These are the closest ones, the first {km} km away in {city}.",
+        "distance_filter": "Distance", "shape_filter": "Drawing", "any": "All",
+        "short": "under 6 km", "medium": "6–10 km", "long": "over 10 km",
+        "count": "{count} drawings", "show_more": "Show more", "nothing": "No drawing matches. Choose another distance or drawing.",
+        "script": {
+            "working": "Checking the route on today's map. This can take up to half a minute…",
+            "done": "The GPX is ready: {km} km. If the download did not start, press the button again.",
+            "failed": "Today's street map gave no route that is good enough. Open it in the planner to try nearby streets.",
+            "busy": "Too many routes are being planned right now. Try again in a minute.",
+            "offline": "No answer from the server. Check your connection and try again.",
+            "copied": "Link copied.", "copy": "Copy this link: {link}",
+        },
     },
     "hu": {
         "directions": ("északra", "északkeletre", "keletre", "délkeletre", "délre", "délnyugatra", "nyugatra", "északnyugatra"),
@@ -88,57 +88,109 @@ _TEXT: Final[dict[str, dict[str, Any]]] = {
         "run": "futás", "bike": "kerékpározás",
         "all_title": "GPS-rajzok városonként, ingyenes GPX-szel",
         "all_heading": "Kész GPS-rajzok futáshoz",
-        "all_lead": "{finds} rajz {cities} városban. Mindegyik összefüggő utcákon halad, és egy AI a puszta vonalból felismerte. Ingyenes, fiók nélkül.",
+        "all_lead": "{finds} rajz {cities} településen. Mindegyik összefüggő utcákon halad, és egy AI a puszta vonalból felismerte. Ingyenes, fiók nélkül.",
         "city_title": "{city}: {finds} kész GPS-rajz, ingyenes GPX",
         "city_heading": "{city}: kész GPS-rajzok",
         "city_lead": "{finds} rajz, amelyet a város utcái kiadnak, {shortest} és {longest} km között. Válassz egyet, nézd meg a vonalát, és töltsd le az útvonalat.",
+        "city_title_one": "{city}: kész GPS-rajz, ingyenes GPX", "city_heading_one": "{city}: kész GPS-rajz",
+        "city_lead_one": "Egy {longest} km-es rajz, amelyet a település utcái kiadnak. Nyisd meg, nézd meg a vonalát, és töltsd le az útvonalat.",
         "find_title": "{label}: GPS-rajz, {city}, {km} km {sport}",
         "find_lead": "{km} km {sport}, amely ezt rajzolja a térképre: {label}. Helye: {where}.",
         "distance": "Táv", "place": "Hely", "likeness": "Hasonlóság a rajzhoz",
-        "create": "Útvonal elkészítése és GPX",
+        "create": "Megnyitás a tervezőben (angol)", "gpx": "GPX letöltése", "share": "Megosztás", "start": "Kezdőpont a térképen",
         "steps": (
-            "Nyomd meg a gombot. A tervező (angol nyelvű) a mai utcatérképen újra ellenőrzi az útvonalat.",
+            "Nyomd meg a „GPX letöltése” gombot. A program a mai utcatérképen újra ellenőrzi az útvonalat.",
             "Töltsd le a GPX-et az órádra, vagy kövesd a vonalat a telefonodon.",
             "A piros pontnál indítsd el a rögzítést, és menj végig a vonalon.",
         ),
         "how": "Így rajzold le",
         "safety": "Az automatikus ellenőrzés nem látja a forgalmat, az útépítést és a zárt kapukat. Indulás előtt nézd át az útvonalat.",
-        "more": "További rajzok: {city}", "others": "Más városok", "all": "Minden város",
+        "more": "További rajzok: {city}", "others": "A közelben", "all": "Minden település",
         "own": "Mást rajzolnék", "missing": "Ez az oldal már nem létezik. Ezek a rajzok most is elérhetők.",
         "switch": "In English", "legend": "A zöld vonal az utcai útvonal, a halvány vonal a rajz.",
+        "search": "Település vagy rajz", "search_hint": "Például Szeged vagy macska", "go": "Keresés",
+        "popular": "Itt van a legtöbb rajz", "by_shape": "Válogatás rajz szerint",
+        "shape_title": "„{query}”: {finds} GPS-rajz", "none": "Nincs kész rajz erre: „{query}”",
+        "none_lead": "Próbálj másik települést vagy rajzot, vagy írd le a saját ötletedet a tervezőben.",
+        "shape_lead": "Minden településről a legjobban felismerhető változat.",
+        "near_title": "{query}: GPS-rajzok a közelben", "near_away": "{km} km-re innen",
+        "near_lead": "{query} területén még nincs saját rajz. Ezek vannak a legközelebb, az első {km} km-re, itt: {city}.",
+        "distance_filter": "Táv", "shape_filter": "Rajz", "any": "Mind",
+        "short": "6 km alatt", "medium": "6–10 km", "long": "10 km felett",
+        "count": "{count} rajz", "show_more": "Mutass többet", "nothing": "Nincs ilyen rajz. Válassz másik távot vagy rajzot.",
+        "script": {
+            "working": "Az útvonal ellenőrzése a mai térképen. Akár fél percig is tarthat…",
+            "done": "Kész a GPX: {km} km. Ha nem indult el a letöltés, nyomd meg újra a gombot.",
+            "failed": "A mai utcatérképen nem jött ki elég jó útvonal. A tervezőben a közeli utcákkal is megpróbálhatod.",
+            "busy": "Most sokan terveznek. Próbáld újra egy perc múlva.",
+            "offline": "Nem válaszol a szerver. Ellenőrizd a kapcsolatot, és próbáld újra.",
+            "copied": "A link a vágólapra került.", "copy": "Másold ki ezt a linket: {link}",
+        },
     },
 }
 
 _STYLE = """
-body{margin:0;background:#f3f1ea;color:#20382f;font:1.05rem/1.6 ui-sans-serif,system-ui,sans-serif}
-.page{width:min(100% - 2rem,64rem);margin:0 auto;padding:1.2rem 0 3rem}
-header,footer{display:flex;flex-wrap:wrap;gap:.4rem 1.4rem;align-items:center}
-header{margin-bottom:2rem;padding-bottom:.8rem;border-bottom:1px solid #7f9285}
-a{color:#226047;text-underline-offset:.2em}
-header a,footer a,.cities a{display:inline-flex;align-items:center;min-height:2.75rem}
-.brand{margin-right:auto;font:italic 700 1.8rem Georgia,serif;text-decoration:none}
-h1{margin:0 0 .6rem;font:400 clamp(1.9rem,6vw,3rem)/1.15 Georgia,serif}
+:root{color-scheme:light dark;--back:#f3f1ea;--card:#fffef9;--ink:#20382f;--soft:#53645a;--line:#d7ddd3;--brand:#226047;--fill:#226047;--on:#fff;--pale:#c3cec0;--tint:#e3eddf}
+@media(prefers-color-scheme:dark){:root{--back:#15201b;--card:#1e2c25;--ink:#e8eee6;--soft:#b3c1b7;--line:#37493f;--brand:#8fd3ac;--fill:#8fd3ac;--on:#10261b;--pale:#4c6155;--tint:#294034}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--back);color:var(--ink);font:1.05rem/1.6 ui-sans-serif,system-ui,sans-serif}
+.page{width:min(100% - 2rem,68rem);margin:0 auto;padding:.6rem 0 3rem}
+header,footer{display:flex;flex-wrap:wrap;gap:.2rem 1.4rem;align-items:center}
+header{margin-bottom:1.6rem;border-bottom:1px solid var(--line)}
+a{color:var(--brand);text-underline-offset:.2em}
+header a,footer a{display:inline-flex;align-items:center;min-height:2.75rem}
+.brand{margin-right:auto;font:italic 700 1.7rem Georgia,serif;text-decoration:none}
+h1{margin:0 0 .5rem;font:400 clamp(1.9rem,6vw,2.9rem)/1.15 Georgia,serif}
 h2{margin:2.5rem 0 .8rem;font:400 1.5rem Georgia,serif}
-.lead{max-width:44rem;margin:0 0 1.6rem}
-.grid,.cities{display:grid;gap:1rem;padding:0;margin:0;list-style:none}
-.grid{grid-template-columns:repeat(auto-fill,minmax(9.5rem,1fr))}
-.cities{grid-template-columns:repeat(auto-fill,minmax(13rem,1fr));gap:0 1rem}
-.grid a{display:block;height:100%;box-sizing:border-box;padding:.8rem;border:1px solid #d7ddd3;border-radius:1rem;background:#fffef9;text-decoration:none}
-.grid a:hover{border-color:#226047}
-.grid strong,.grid span{display:block}
-.grid span,.note{color:#53645a;font-size:.9rem}
+.lead{max-width:44rem;margin:0 0 1.4rem}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.search{display:flex;gap:.6rem;max-width:36rem;margin:0 0 1.8rem}
+.search label{flex:1}
+.search span,.filters legend,.filters label.pick{color:var(--soft);font-size:.9rem}
+input[type=search],select{display:block;width:100%;min-height:3rem;padding:.5rem .9rem;border:1px solid var(--soft);border-radius:.7rem;background:var(--card);color:inherit;font:inherit}
+.button{display:inline-flex;align-items:center;justify-content:center;min-height:3rem;padding:.6rem 1.3rem;border:1px solid var(--fill);border-radius:.7rem;background:var(--fill);color:var(--on);font:inherit;font-weight:650;text-decoration:none;cursor:pointer}
+.button.quiet{background:transparent;color:var(--brand)}
+.button:disabled{opacity:.6;cursor:progress}
+.search .button{align-self:flex-end}
+.filters{display:flex;flex-wrap:wrap;gap:.8rem 1.6rem;align-items:flex-end;margin:0 0 1.2rem}
+.filters fieldset{display:flex;flex-wrap:wrap;gap:.4rem;min-width:0;margin:0;padding:0;border:0}
+.filters legend{padding:0}
+.chip{position:relative;display:inline-flex}
+.chip input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}
+.chip span,.chips a{display:inline-flex;align-items:center;min-height:2.75rem;padding:.2rem .9rem;white-space:nowrap;border:1px solid var(--line);border-radius:2rem;background:var(--card);color:var(--ink);text-decoration:none}
+.chip input:checked+span{border-color:var(--fill);background:var(--tint);font-weight:650}
+.chip input:focus-visible+span{outline:3px solid var(--brand);outline-offset:2px}
+.chips a:hover,.grid a:hover{border-color:var(--brand)}
+.chips{display:flex;flex-wrap:wrap;gap:.5rem;margin:0;padding:0;list-style:none}
+h3{margin:1.6rem 0 .6rem;font:400 1.2rem Georgia,serif;scroll-margin-top:1rem}
+.letters a{justify-content:center;min-width:2.75rem}
+.chips small{margin-left:.4rem;color:var(--soft)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(9.5rem,1fr));gap:.8rem;margin:0;padding:0;list-style:none}
+.grid li{content-visibility:auto;contain-intrinsic-size:auto 14rem}
+.grid a{display:block;height:100%;padding:.8rem;border:1px solid var(--line);border-radius:1rem;background:var(--card);color:var(--ink);text-decoration:none;overflow-wrap:break-word;hyphens:auto}
+.grid strong,.grid span{display:block;line-height:1.35}.grid strong{font-size:1rem}
+.grid span,.note{color:var(--soft);font-size:.9rem}
+.more{margin:1.2rem 0 0}
 svg{display:block;width:100%;height:auto}
 path{fill:none;stroke-linecap:round;stroke-linejoin:round}
-.o{stroke:#c3cec0;stroke-width:3}.s{stroke:#226047;stroke-width:5}
+.o{stroke:var(--pale);stroke-width:3}.s{stroke:var(--brand);stroke-width:5}
 circle{fill:#bb4d2b}
-.find .s{stroke-width:3.5}.find .o{stroke-width:2}
-.find{display:grid;gap:2rem;align-items:center}
-.find figure{margin:0;padding:1rem;border:1px solid #d7ddd3;border-radius:1.4rem;background:#fffef9}
-@media(min-width:48rem){.find{grid-template-columns:1.1fr 1fr}}
-dl{display:grid;grid-template-columns:auto 1fr;gap:.3rem 1.2rem;margin:0 0 1.6rem}
-dt{color:#53645a}dd{margin:0;font-weight:650}
-.button{display:inline-block;padding:.85rem 1.3rem;border-radius:.6rem;background:#226047;color:#fff;font-weight:650;text-decoration:none}
-footer{margin-top:3rem;padding-top:.8rem;border-top:1px solid #d7ddd3}
+.find{display:grid;gap:1.6rem;align-items:center}
+.find figure{margin:0}
+.map{position:relative;overflow:hidden;aspect-ratio:1;border:1px solid var(--line);border-radius:1.2rem;background:#e9ece4}
+.map img{position:absolute;width:40%;height:40%}
+.map svg{position:absolute;inset:0}
+.map .o{stroke:#fff;stroke-width:12;opacity:.75}.map .s{stroke:#17543b;stroke-width:6}
+.map circle{stroke:#fff;stroke-width:3}
+.actions{display:flex;flex-wrap:wrap;gap:.6rem}
+.status{min-height:1.6em;margin:.8rem 0 0}
+@media(min-width:48rem){.find{grid-template-columns:1.1fr 1fr;gap:2.4rem}}
+@media(max-width:47.99rem){.actions .button{width:100%}}
+dl{display:grid;grid-template-columns:auto 1fr;gap:.3rem 1.2rem;margin:0 0 1.4rem}
+dt{color:var(--soft)}dd{margin:0;font-weight:650}
+footer{margin-top:3rem;padding-top:.4rem;border-top:1px solid var(--line)}
+@media print{.actions,.filters,.search,header,footer{display:none}}
 """
 
 
@@ -149,7 +201,7 @@ def _number(value: float, language: str) -> str:
 
 def _label(find: dict, language: str) -> str:
     english = find["shape"].replace("_", " ")
-    return HUNGARIAN_LABELS.get(find["shape"], english) if language == "hu" else english
+    return ready_finds.HUNGARIAN_LABELS.get(find["shape"], english) if language == "hu" else english
 
 
 def _city_name(name: str, language: str) -> str:
@@ -193,6 +245,34 @@ def _svg(find: dict, label: str) -> str:
     )
 
 
+def _map(find: dict, label: str) -> str:
+    """The line on the OpenStreetMap picture tiles around it, 2.5 tiles wide."""
+    def world(point: tuple[float, float]) -> tuple[float, float]:
+        lat, lon = point
+        return (lon + 180) / 360, (1 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2
+
+    lines = [[world(point) for point in line] for line in _lines(find)]
+    xs, ys = zip(*(point for line in lines for point in line), strict=True)
+    tiles_wide = 2.5
+    zoom = min(17, math.floor(math.log2(tiles_wide * 0.9 / max(max(xs) - min(xs), max(ys) - min(ys)))))
+    count = 2**zoom
+    left, top = ((min(axis) + max(axis)) / 2 * count - tiles_wide / 2 for axis in (xs, ys))
+    pictures = "".join(
+        f'<img src="https://tile.openstreetmap.org/{zoom}/{x}/{y}.png" alt="" style="left:{(x - left) * 40:.2f}%;top:{(y - top) * 40:.2f}%">'
+        for x in range(math.floor(left), math.ceil(left + tiles_wide)) for y in range(math.floor(top), math.ceil(top + tiles_wide))
+    )
+    outline, streets = ([((x * count - left) * 256, (y * count - top) * 256) for x, y in line] for line in lines)
+    paths = "".join(
+        f'<path class="{name}" d="M{" ".join(f"{x:.1f} {y:.1f}" for x, y in line)}"/>'
+        for name, line in (("o", outline), ("s", streets))
+    )
+    x, y = streets[0]
+    return (
+        f'<div class="map">{pictures}<svg viewBox="0 0 640 640" role="img" aria-label="{escape(label)}">{paths}'
+        f'<circle cx="{x:.1f}" cy="{y:.1f}" r="10"/></svg></div>'
+    )
+
+
 def _where(find: dict, center: geo.LatLon, language: str) -> str:
     text = _TEXT[language]
     middle = (find["placement"]["center_lat"], find["placement"]["center_lon"])
@@ -224,8 +304,19 @@ def planner_link(find: dict, city: str) -> str:
     })
 
 
+def _request(find: dict, city: str) -> dict:
+    """What the planner sends to ``/generate`` for this drawing; see ``findRequest`` in ``streetFinds.js``."""
+    label, activity = find["shape"].replace("_", " "), "cycling" if find["sport"] == "bike" else "running"
+    return {
+        "prompt": f"{label} in {city}, {activity}, about {find['distance_km']} km",
+        "map_placement": find["placement"],
+        "intent_override": {"shape": find["shape"], "city": city, "sport": find["sport"], "distance_km": find["distance_km"]},
+    }
+
+
 def _document(
     language: str, page: str, title: str, lead: str, body: str, *, image: str | None = None, status: int = 200,
+    query: str | None = None,
 ) -> HTMLResponse:
     text = _TEXT[language]
     other = "hu" if language == "en" else "en"
@@ -241,7 +332,7 @@ def _document(
     )
     found = (
         f'<link rel="canonical" href="{_SITE}{_address(page, language)}">{alternates}'
-        if status == 200 else '<meta name="robots" content="noindex">'
+        if status == 200 and query is None else '<meta name="robots" content="noindex">'
     )
     return HTMLResponse(
         f'<!doctype html><html lang="{language}"><head><meta charset="utf-8">'
@@ -250,14 +341,42 @@ def _document(
         '<meta property="og:type" content="website"><meta property="og:site_name" content="Paceasso">'
         f'<meta property="og:title" content="{title}"><meta property="og:description" content="{lead}">'
         f'<meta property="og:url" content="{_SITE}{_address(page, language)}">{preview}'
-        f'<link rel="icon" href="/favicon.svg" type="image/svg+xml"><style>{_STYLE}</style></head>'
+        f'<link rel="icon" href="/favicon.svg" type="image/svg+xml"><style>{_STYLE}</style><script src="/ready-routes.js" defer></script></head>'
         '<body><div class="page"><header><a class="brand" href="/">Paceasso</a>'
         f'<a href="/{_FOLDERS[language]}">{text["all"]}</a>'
-        f'<a href="{_address(page, other)}" hreflang="{other}" lang="{other}">{text["switch"]}</a></header>'
+        f'<a href="{_address(page, other)}{f"?{urlencode({'q': query})}" if query else ""}" hreflang="{other}" lang="{other}">{text["switch"]}</a></header>'
         f'<main>{body}</main><footer><a href="/">{text["own"]}</a>'
         '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></footer></div></body></html>',
         status_code=status,
         headers={"Cache-Control": "public, max-age=3600" if status == 200 else "no-store"},
+    )
+
+
+def _search_form(language: str, query: str = "") -> str:
+    text = _TEXT[language]
+    names = sorted({_city_name(name, language) for name, _ in ready_finds.slugs().values()})
+    return (
+        f'<form class="search" action="/{_FOLDERS[language]}" role="search"><label><span>{text["search"]}</span>'
+        f'<input type="search" name="q" list="places" maxlength="60" required value="{escape(query)}" placeholder="{text["search_hint"]}"></label>'
+        f'<button class="button">{text["go"]}</button>'
+        f'<datalist id="places">{"".join(f"<option>{escape(name)}</option>" for name in names)}</datalist></form>'
+    )
+
+
+def _filters(finds: list[dict], language: str) -> str:
+    """Hidden until ``ready-routes.js`` can make it work."""
+    text = _TEXT[language]
+    labels = sorted((_capital(label), shape) for shape, label in {find["shape"]: _label(find, language) for find in finds}.items())
+    chips = "".join(
+        f'<label class="chip"><input type="radio" name="km" value="{value}"{" checked" if not value else ""}><span>{text[name]}</span></label>'
+        for value, name in (("", "any"), ("0-6", "short"), ("6-10", "medium"), ("10-99", "long"))
+    )
+    options = "".join(f'<option value="{shape}">{escape(label)}</option>' for label, shape in labels)
+    return (
+        f'<form class="filters" hidden data-count="{text["count"]}" data-nothing="{text["nothing"]}">'
+        f'<fieldset><legend>{text["distance_filter"]}</legend>{chips}</fieldset>'
+        f'<label class="pick">{text["shape_filter"]}<select name="shape"><option value="">{text["any"]}</option>{options}</select></label>'
+        '<span class="note" role="status"></span></form>'
     )
 
 
@@ -268,18 +387,48 @@ def _cards(finds: list[dict], language: str) -> str:
         if "city" in find:
             label = f'{label}, {_city_name(find["city"], language)}'
         items.append(
-            f'<li><a href="{_address(find["page"], language)}">{_svg(find, label)}<strong>{escape(label)}</strong>'
-            f'<span>{_number(find["distance_km"], language)} km {_TEXT[language][find["sport"]]}</span></a></li>'
+            f'<li data-km="{find["distance_km"]}" data-shape="{find["shape"]}"><a href="{_address(find["page"], language)}">{_svg(find, label)}<strong>{escape(label)}</strong>'
+            f'<span>{_number(find["distance_km"], language)} km {_TEXT[language][find["sport"]]}</span>'
+            + (f'<span>{_TEXT[language]["near_away"].format(km=_number(find["away_km"], language))}</span>' if "away_km" in find else "")
+            + "</a></li>"
         )
     return f'<ul class="grid">{"".join(items)}</ul>'
 
 
-def _city_links(language: str, skip: str | None = None) -> str:
-    cities = sorted(ready_finds.slugs().items(), key=lambda item: item[1][1], reverse=True)
-    return '<ul class="cities">' + "".join(
-        f'<li><a href="/{_FOLDERS[language]}/{slug}">{escape(_city_name(name, language))} ({finds})</a></li>'
-        for slug, (name, finds) in cities if slug != skip
+def _chips(links: list[tuple[str, str, int]]) -> str:
+    return '<ul class="chips">' + "".join(
+        f'<li><a href="{escape(address)}">{escape(label)}<small>{count}</small></a></li>' for address, label, count in links
     ) + "</ul>"
+
+
+def _city_links(language: str, slugs: list[str]) -> str:
+    known = ready_finds.slugs()
+    return _chips([(f"/{_FOLDERS[language]}/{slug}", _city_name(known[slug][0], language), known[slug][1]) for slug in slugs])
+
+
+def _popular(language: str) -> str:
+    known = ready_finds.slugs()
+    return _city_links(language, sorted(known, key=lambda slug: -known[slug][1])[:12])
+
+
+def _places_by_letter(language: str) -> str:
+    """More than a thousand names are only usable in alphabetical groups."""
+    groups: dict[str, list[str]] = {}
+    names = {slug: ready_finds.plain(_city_name(name, language)) for slug, (name, _) in ready_finds.slugs().items()}
+    for slug in sorted(names, key=names.__getitem__):
+        groups.setdefault(names[slug][:1].upper(), []).append(slug)
+    return (
+        '<ul class="chips letters">' + "".join(f'<li><a href="#{letter}">{letter}</a></li>' for letter in groups) + "</ul>"
+        + "".join(f'<h3 id="{letter}">{letter}</h3>{_city_links(language, slugs)}' for letter, slugs in groups.items())
+    )
+
+
+def _shape_links(language: str) -> str:
+    rows = [(_capital(_label({"shape": shape}, language)), count) for shape, count in ready_finds.shapes().items()]
+    return _chips([
+        (f"/{_FOLDERS[language]}?{urlencode({'q': label})}", label, count)
+        for label, count in sorted(rows, key=lambda row: ready_finds.plain(row[0]))
+    ])
 
 
 def _all_cities(language: str, status: int = 200) -> HTMLResponse:
@@ -289,12 +438,63 @@ def _all_cities(language: str, status: int = 200) -> HTMLResponse:
     featured = ready_finds.featured()
     body = (
         f'<h1>{text["all_heading"]}</h1><p class="lead">{text["missing"] if status == 404 else lead}</p>'
-        f'{_cards(featured, language)}<h2>{text["all"]}</h2>{_city_links(language)}'
+        f'{_search_form(language)}{_cards(featured, language)}'
+        f'<h2>{text["popular"]}</h2>{_popular(language)}'
+        f'<h2>{text["by_shape"]}</h2>{_shape_links(language)}'
+        f'<h2>{text["all"]}</h2>{_places_by_letter(language)}'
     )
     return _document(
         language, "/drawings", text["all_title"], lead, body,
         image=f'{featured[0]["page"]}.png' if featured else None, status=status,
     )
+
+
+def _near(language: str, name: str, center: geo.LatLon) -> HTMLResponse:
+    """A settlement without its own drawings still gets the closest ones."""
+    text, finds = _TEXT[language], ready_finds.closest(center, 12)
+    first = {"query": name, "km": _number(finds[0]["away_km"], language), "city": _city_name(finds[0]["city"], language)}
+    title, lead = text["near_title"].format(**first), text["near_lead"].format(**first)
+    body = (
+        f'<h1>{escape(title)}</h1><p class="lead">{escape(lead)}</p>{_search_form(language, name)}{_cards(finds, language)}'
+        f'<h2>{text["by_shape"]}</h2>{_shape_links(language)}<h2>{text["popular"]}</h2>{_popular(language)}'
+    )
+    return _document(language, "/drawings", title, lead, body, query=name)
+
+
+def _search(language: str, query: str) -> Response:
+    """A place opens its page; anything else is looked up among the drawings' names in both languages."""
+    text, wanted = _TEXT[language], ready_finds.plain(query)
+    places = {
+        slug for slug, (name, _) in ready_finds.slugs().items()
+        if wanted in {slug, ready_finds.plain(name), ready_finds.plain(_city_name(name, "hu"))}
+    }
+    if places:
+        return RedirectResponse(f"/{_FOLDERS[language]}/{places.pop()}", status_code=303)
+    names = {shape: [ready_finds.plain(_label({"shape": shape}, code)) for code in _FOLDERS] for shape in ready_finds.shapes()}
+    matching = {shape for shape, labels in names.items() if wanted in labels}
+    settlement = None if matching else ready_finds.settlement(query)
+    if settlement:
+        return _near(language, *settlement)
+    matching = matching or {
+        shape for shape, labels in names.items()
+        if len(wanted) > 2 and any(part.startswith(wanted) for label in labels for part in label.replace("-", " ").split())
+    }
+    finds = ready_finds.of_shapes(matching, _SHOWN_OF_SHAPE)
+    title = (text["shape_title"] if finds else text["none"]).format(query=query, finds=len(finds))
+    lead = text["shape_lead" if finds else "none_lead"]
+    body = (
+        f'<h1>{escape(title)}</h1><p class="lead">{lead}</p>{_search_form(language, query)}'
+        f'{_cards(finds or ready_finds.featured(), language)}'
+        f'<h2>{text["by_shape"]}</h2>{_shape_links(language)}<h2>{text["popular"]}</h2>{_popular(language)}'
+    )
+    return _document(language, "/drawings", title, lead, body, query=query)
+
+
+@lru_cache(maxsize=4)
+def _city_cards(language: str, slug: str) -> str:
+    """Drawing the hundreds of small pictures of a large city takes seconds on the small server."""
+    data = ready_finds.city(slug)
+    return _cards(data["finds"], language) if data else ""
 
 
 def _one_city(language: str, slug: str, status: int = 200) -> HTMLResponse:
@@ -308,14 +508,16 @@ def _one_city(language: str, slug: str, status: int = 200) -> HTMLResponse:
         "city": name, "finds": len(finds),
         "shortest": _number(min(lengths), language), "longest": _number(max(lengths), language),
     }
-    lead = text["city_lead"].format(**values)
+    one = "_one" if len(finds) == 1 else ""
+    lead = text[f"city_lead{one}"].format(**values)
     body = (
-        f'<h1>{escape(text["city_heading"].format(**values))}</h1>'
-        f'<p class="lead">{escape(text["missing"] if status == 404 else lead)}</p>{_cards(finds, language)}'
-        f'<h2>{text["others"]}</h2>{_city_links(language, slug)}'
+        f'<h1>{escape(text[f"city_heading{one}"].format(**values))}</h1>'
+        f'<p class="lead">{escape(text["missing"] if status == 404 else lead)}</p>{"" if one else _filters(finds, language)}{_city_cards(language, slug)}'
+        f'<p class="more"><button class="button quiet" type="button" data-more hidden>{text["show_more"]}</button></p>'
+        f'<h2>{text["others"]}</h2>{_city_links(language, ready_finds.around(slug, 12))}'
     )
     return _document(
-        language, f"/drawings/{slug}", text["city_title"].format(**values), lead, body,
+        language, f"/drawings/{slug}", text[f"city_title{one}"].format(**values), lead, body,
         image=f'{finds[0]["page"]}.png', status=status,
     )
 
@@ -342,18 +544,24 @@ def _one_drawing(language: str, slug: str, drawing: str) -> HTMLResponse:
     title = _capital(text["find_title"].format(**values))
     lead = text["find_lead"].format(**values)
     others = [other for other in data["finds"] if other is not find]
+    start = find["street_preview"][0]
     body = (
-        f'<div class="find"><figure>{_svg(find, _capital(label))}<figcaption class="note">{text["legend"]}</figcaption></figure>'
-        f'<div><h1>{escape(_capital(label))}, {escape(name)}</h1><p class="lead">{escape(lead)}</p>'
-        f'<dl><dt>{text["distance"]}</dt><dd>{values["km"]} km</dd><dt>{text["place"]}</dt><dd>{escape(where)}</dd>'
+        f'<div class="find"><figure>{_map(find, _capital(label))}<figcaption class="note">{text["legend"]} © OpenStreetMap</figcaption></figure>'
+        f'<div><h1>{escape(_capital(label))}, {escape(name)}</h1>'
+        f'<dl><dt>{text["distance"]}</dt><dd>{values["km"]} km {values["sport"]}</dd><dt>{text["place"]}</dt><dd>{escape(_capital(where))}<br>'
+        f'<a href="https://www.openstreetmap.org/?mlat={start[0]}&amp;mlon={start[1]}#map=17/{start[0]}/{start[1]}" rel="noopener" target="_blank">{text["start"]}</a></dd>'
         f'<dt>{text["likeness"]}</dt><dd>{round(find["likeness"] * 100)}%</dd></dl>'
-        f'<a class="button" href="{escape(planner_link(find, data["city"]))}">{text["create"]}</a></div></div>'
+        f'<div class="actions" data-text="{escape(json.dumps(text["script"], ensure_ascii=False))}">'
+        f'<button class="button" type="button" data-gpx="{escape(json.dumps(_request(find, data["city"]), ensure_ascii=False))}" hidden>{text["gpx"]}</button>'
+        f'<button class="button quiet" type="button" data-share hidden>{text["share"]}</button>'
+        f'<a class="button quiet" href="{escape(planner_link(find, data["city"]))}">{text["create"]}</a>'
+        '</div><p class="status" role="status"></p></div></div>'
         f'<h2>{text["how"]}</h2><ol>{"".join(f"<li>{step}</li>" for step in text["steps"])}</ol>'
         f'<p class="note">{text["safety"]}</p>'
     )
     if others:
         body += f'<h2>{escape(text["more"].format(city=name))}</h2>{_cards(others[:8], language)}'
-    body += f'<h2>{text["others"]}</h2>{_city_links(language, slug)}'
+    body += f'<h2>{text["others"]}</h2>{_city_links(language, ready_finds.around(slug, 12))}'
     return _document(language, find["page"], title, lead, body, image=f'{find["page"]}.png')
 
 
@@ -384,9 +592,9 @@ def drawing_image(slug: str, drawing: str) -> Response:
     return Response(image, media_type="image/png", headers={"Cache-Control": "public, max-age=86400"})
 
 
-@router.get("/drawings")
-def drawings() -> HTMLResponse:
-    return _all_cities("en")
+@router.get("/drawings", response_model=None)
+def drawings(q: str = "") -> Response:
+    return _search("en", q.strip()[:60]) if q.strip() else _all_cities("en")
 
 
 @router.get("/drawings/{slug}")
@@ -399,9 +607,9 @@ def one_drawing(slug: str, drawing: str) -> HTMLResponse:
     return _one_drawing("en", slug, drawing)
 
 
-@router.get("/rajzok")
-def drawings_hu() -> HTMLResponse:
-    return _all_cities("hu")
+@router.get("/rajzok", response_model=None)
+def drawings_hu(q: str = "") -> Response:
+    return _search("hu", q.strip()[:60]) if q.strip() else _all_cities("hu")
 
 
 @router.get("/rajzok/{slug}")
@@ -414,16 +622,21 @@ def one_drawing_hu(slug: str, drawing: str) -> HTMLResponse:
     return _one_drawing("hu", slug, drawing)
 
 
-@router.get("/sitemap.xml")
-def sitemap() -> Response:
+@lru_cache(maxsize=1)
+def _addresses() -> str:
     pages = ["/drawings"]
     for slug in ready_finds.slugs():
         data = ready_finds.city(slug)
         if data:
             pages += [f"/drawings/{slug}", *(find["page"] for find in data["finds"])]
     addresses = ["/", *(_address(page, language) for language in _FOLDERS for page in pages)]
-    body = "".join(f"<url><loc>{_SITE}{address}</loc></url>" for address in addresses)
+    return "".join(f"<url><loc>{_SITE}{address}</loc></url>" for address in addresses)
+
+
+@router.get("/sitemap.xml")
+def sitemap() -> Response:
     return Response(
-        f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{body}</urlset>',
+        '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+        f"{_addresses()}</urlset>",
         media_type="application/xml", headers={"Cache-Control": "public, max-age=86400"},
     )
