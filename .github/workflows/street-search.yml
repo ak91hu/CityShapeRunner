@@ -1,107 +1,55 @@
-name: Street search
+name: Street routes
 
-# Working branch only: looks for drawings in public map data. Uses no secrets and deploys nothing.
+# Working branch only: routes public map data with a local openrouteservice. Uses no secrets and deploys nothing.
 on:
   push:
-    branches: [work/street-search]
+    branches: [work/street-routes]
 
 permissions:
   contents: read
 
 concurrency:
-  group: street-search
+  group: street-routes
   cancel-in-progress: true
 
 env:
   LOG_LEVEL: ERROR
   GEOCODE_OFFLINE: "1"
   NOMINATIM_EMAIL: ""
-  OMP_NUM_THREADS: "1"
-  OPENBLAS_NUM_THREADS: "1"
+  ORS_BASE_URL: http://localhost:8080/ors
+  ORS_API_KEY: ""
+  SHAPE_GRAPH_ENABLED: "false"
+  OPENCODE_SERVER_AUTOSTART: "false"
 
 jobs:
-  map:
+  route:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
-        with:
-          python-version: "3.13"
-      - run: pip install -q . numba==0.68.1 osmium
-      - name: Index the streets of Hungary
-        run: |
-          mkdir -p search-farm/data && cd search-farm/data
-          get() { curl -fsSL --retry 5 --retry-all-errors --retry-delay 10 --connect-timeout 20 -o hu.pbf "$1"; }
-          get https://download.geofabrik.de/europe/hungary-latest.osm.pbf || get https://download.openstreetmap.fr/extracts/europe/hungary-latest.osm.pbf
-          python ../index.py && rm hu.pbf
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: streets
-          path: search-farm/data
-          retention-days: 2
-          if-no-files-found: error
-
-  deep-towns:
-    needs: map
-    runs-on: ubuntu-latest
-    timeout-minutes: 240
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: "3.13"
       - run: pip install -q . numba==0.68.1
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: streets
-          path: search-farm/data
-      - name: Search
+      - name: Start the routing service
         run: |
-          python -c "import sys; sys.path.insert(0,'search-farm'); import run"
-          for i in 0 1 2 3; do python search-farm/deep.py Q.json $((${{ matrix.shard }}*4+i)) 80 600 5 6.5 8.5 11 14 > log$i.txt 2>&1 & done
-          wait; cat log?.txt
-          ls test-results/street-finds-review | wc -l
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        if: always()
-        with:
-          name: deeptowns-${{ matrix.shard }}
-          path: test-results/street-finds-review/*.json
-          retention-days: 7
-          if-no-files-found: error
-
-  deep-villages:
-    needs: map
-    runs-on: ubuntu-latest
-    timeout-minutes: 240
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
-        with:
-          python-version: "3.13"
-      - run: pip install -q . numba==0.68.1
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: streets
-          path: search-farm/data
-      - name: Search
+          mkdir -p ors/files ors/config ors/graphs ors/elevation_cache ors/logs && chmod -R 777 ors
+          cp search-farm/ors-config.yml ors/config/ors-config.yml
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 10 -o ors/files/hu.pbf https://download.geofabrik.de/europe/hungary-latest.osm.pbf
+          docker run -d --name ors -p 8080:8082 -v "$PWD/ors:/home/ors" -e REBUILD_GRAPHS=False -e XMS=4g -e XMX=11g openrouteservice/openrouteservice:v10.2.0
+          for i in $(seq 200); do
+            curl -s localhost:8080/ors/v2/health | grep -q '"ready"' && break
+            docker ps -q -f name=ors | grep -q . || break
+            sleep 10
+          done
+          docker logs ors 2>&1 | tail -25; curl -s localhost:8080/ors/v2/health; du -sm ors/graphs ors/elevation_cache
+      - name: Route
         run: |
-          python -c "import sys; sys.path.insert(0,'search-farm'); import run"
-          for i in 0 1 2 3; do python search-farm/deep.py V.json $((${{ matrix.shard }}*4+i)) 160 300 4.4 5.4 6.6 8.2 10.5 > log$i.txt 2>&1 & done
-          wait; cat log?.txt
-          ls test-results/street-finds-review | wc -l
+          mkdir -p out
+          for i in 0 1; do python search-farm/route.py $i 2 out/routes-$i.json & done; wait
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        if: always()
         with:
-          name: deepvillages-${{ matrix.shard }}
-          path: test-results/street-finds-review/*.json
+          name: routes
+          path: out
           retention-days: 7
           if-no-files-found: error

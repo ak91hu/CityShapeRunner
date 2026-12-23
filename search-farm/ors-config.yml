@@ -1,0 +1,22 @@
+ors:
+  engine:
+    elevation:
+      provider: multi
+      cache_path: /home/ors/elevation_cache
+    profile_default:
+      enabled: false
+      graph_path: /home/ors/graphs
+      build:
+        source_file: /home/ors/files/hu.pbf
+    profiles:
+      foot-walking:
+        enabled: true
+        encoder_name: foot-walking
+        build:
+          encoder_options:
+            block_fords: false
+          ext_storages:
+            WayCategory:
+            WaySurfaceType:
+            HillIndex:
+            TrailDifficulty:
