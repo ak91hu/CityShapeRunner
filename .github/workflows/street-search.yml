@@ -25,6 +25,10 @@ jobs:
   route:
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
@@ -46,10 +50,10 @@ jobs:
       - name: Route
         run: |
           mkdir -p out
-          for i in 0 1; do python search-farm/route.py $i 2 out/routes-$i.json & done; wait
+          for i in 0 1; do n=$((${{ matrix.shard }}*2+i)); python search-farm/route.py $n 20 out/routes-$n.json & done; wait
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: routes
+          name: routes-${{ matrix.shard }}
           path: out
           retention-days: 7
           if-no-files-found: error
