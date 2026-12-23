@@ -28,7 +28,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+        shard: [0, 1, 2]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
@@ -39,7 +39,7 @@ jobs:
         run: |
           mkdir -p ors/files ors/config ors/graphs ors/elevation_cache ors/logs && chmod -R 777 ors
           cp search-farm/ors-config.yml ors/config/ors-config.yml
-          curl -fsSL --retry 5 --retry-all-errors --retry-delay 10 -o ors/files/hu.pbf https://download.geofabrik.de/europe/hungary-latest.osm.pbf
+          curl -fsSL --retry 20 --retry-all-errors --retry-delay 20 -o ors/files/hu.pbf https://download.geofabrik.de/europe/hungary-latest.osm.pbf
           docker run -d --name ors -p 8080:8082 -v "$PWD/ors:/home/ors" -e REBUILD_GRAPHS=False -e XMS=4g -e XMX=11g openrouteservice/openrouteservice:v10.2.0
           for i in $(seq 200); do
             curl -s localhost:8080/ors/v2/health | grep -q '"ready"' && break
@@ -50,7 +50,7 @@ jobs:
       - name: Route
         run: |
           mkdir -p out
-          for i in 0 1; do n=$((${{ matrix.shard }}*2+i)); python search-farm/route.py $n 20 out/routes-$n.json & done; wait
+          for i in 0 1; do n=$((${{ matrix.shard }}*2+i)); python search-farm/route.py $n 6 out/routes-$n.json & done; wait
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: routes-${{ matrix.shard }}
