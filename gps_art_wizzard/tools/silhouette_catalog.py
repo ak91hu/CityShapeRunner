@@ -940,6 +940,11 @@ _CLAUDE_STREETS: Final[dict[str, tuple[Vertex, ...]]] = {
         (0.84, 0.00), (-0.20, 0.00), (-0.20, 1.00), (-0.84, 1.00),
         (-0.84, -0.20), (-0.44, -0.32),
     ),
+    "thong": (
+        (-1.00, 0.70), (-0.50, 0.52), (0.50, 0.52), (1.00, 0.70),
+        (1.00, 0.42), (0.52, 0.14), (0.14, -0.70), (-0.14, -0.70),
+        (-0.52, 0.14), (-1.00, 0.42),
+    ),
     "tooth": (
         (-0.57, -1.00), (-0.33, -0.92), (-0.20, -0.31), (0.00, -0.14),
         (0.20, -0.31), (0.33, -0.92), (0.57, -1.00), (0.94, 0.35),
@@ -1081,6 +1086,7 @@ SILHOUETTE_ALIASES: Final[dict[str, tuple[str, ...]]] = {
     "teapot": ("tea pot", "teáskanna"),
     "television": ("tv", "televízió"),
     "toilet": ("wc",),
+    "thong": ("thong underwear", "tanga", "tangabugyi"),
     "tooth": ("molar", "fog"),
     "top_hat": ("cilinder",),
     "trousers": ("pants", "nadrág"),
@@ -1220,6 +1226,7 @@ RECOGNISED_AS: Final[dict[str, tuple[str, ...]]] = {
     "television": ("television", "tv"),
     "tent": ("tent",),
     "toilet": ("toilet",),
+    "thong": ("thong", "underwear", "panties", "briefs"),
     "tooth": ("tooth", "molar"),
     "top_hat": ("top hat", "hat"),
     "train": ("train", "locomotive"),
