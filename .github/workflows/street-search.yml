@@ -63,45 +63,13 @@ jobs:
       - name: Search
         run: |
           python -c "import sys; sys.path.insert(0,'search-farm'); import run"
-          for i in 0 1 2 3; do python search-farm/deep.py Q.json $((${{ matrix.shard }}*4+i)) 80 600 5 6.5 8.5 11 14 > log$i.txt 2>&1 & done
+          for i in 0 1 2 3; do python search-farm/deep.py Q.json $((${{ matrix.shard }}*4+i)) 80 150 5 6.5 8.5 11 14 > log$i.txt 2>&1 & done
           wait; cat log?.txt
           ls test-results/street-finds-review | wc -l
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: always()
         with:
-          name: deeptowns-${{ matrix.shard }}
-          path: test-results/street-finds-review/*.json
-          retention-days: 7
-          if-no-files-found: error
-
-  deep-villages:
-    needs: map
-    runs-on: ubuntu-latest
-    timeout-minutes: 240
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
-        with:
-          python-version: "3.13"
-      - run: pip install -q . numba==0.68.1
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: streets
-          path: search-farm/data
-      - name: Search
-        run: |
-          python -c "import sys; sys.path.insert(0,'search-farm'); import run"
-          for i in 0 1 2 3; do python search-farm/deep.py V.json $((${{ matrix.shard }}*4+i)) 160 300 4.4 5.4 6.6 8.2 10.5 > log$i.txt 2>&1 & done
-          wait; cat log?.txt
-          ls test-results/street-finds-review | wc -l
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        if: always()
-        with:
-          name: deepvillages-${{ matrix.shard }}
+          name: urinal-${{ matrix.shard }}
           path: test-results/street-finds-review/*.json
           retention-days: 7
           if-no-files-found: error

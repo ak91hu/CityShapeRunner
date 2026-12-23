@@ -26,7 +26,7 @@ def place(a):
             if best is None or q>best[0]: best=(q,f.fidelity,w,p)
         return best
     L=[]
-    for d in km: L+=sf.find_leads(g,c,distance_km=d,radius_m=2500.,positions=8,refined=140,per_shape=40)[0]
+    for d in km: L+=sf.find_leads(g,c,distance_km=d,radius_m=2500.,positions=8,refined=140,per_shape=150)[0]
     L.sort(key=lambda l:l.cost+l.template.character); C=[]; n=0; start=time.time(); half=start+.45*max(60,end-start); end=max(end,start+120)
     for l in L:
         if time.time()>half: break
@@ -34,7 +34,7 @@ def place(a):
         if r: C.append((r[0],l.template,l.center,l.scale_m,l.rotation_deg,r))
     C.sort(key=lambda x:-x[0]); before=[round(x[0],3) for x in C[:3]]; pool=[]
     for x in C:
-        if sum(y[1].name==x[1].name for y in pool)<2: pool.append(x)
+        if sum(y[1].name==x[1].name for y in pool)<10: pool.append(x)
         if len(pool)==24: break
     late=time.time()+.35*(end-time.time())
     while time.time()<end and pool:
@@ -49,7 +49,7 @@ def place(a):
         if q<0: continue
         leads.append({"shape":t.name,"sport":"run","distance_km":round(geo.path_distance_m(p)/1000,1),"likeness":round(f,3),"score":round(f+w,3),"street_preview":b.sketch(p),"placement":{"center_lat":round(cen[0],6),"center_lon":round(cen[1],6),"scale_m":round(sc,1),"rotation_deg":round(rot%360,2),"search_radius_m":200,"street_guides":[(round(y,5),round(x,5)) for y,x in ors_client._subsample(p,closed=p[0]==p[-1],max_points=50)]}})
     print(a,f"{n} of {len(L)} walked; before {before}; after",[(round(x[0],3),x[1].name) for x in pool[:4]],"kept",len(leads),flush=True)
-    M=run.places[city]; json.dump({"city":city,"center":(round(M[1],4),round(M[2],4)),"leads":leads},open(b.WORK/f"{b.slug(a)}.run-deep.json","w",encoding="utf8"),ensure_ascii=False,separators=(",",":"))
+    M=run.places[city]; json.dump({"city":city,"center":(round(M[1],4),round(M[2],4)),"leads":leads},open(b.WORK/f"{b.slug(a)}.run-urinal.json","w",encoding="utf8"),ensure_ascii=False,separators=(",",":"))
 b.WORK.mkdir(parents=True,exist_ok=True)
 for a in json.load(open(HERE+"/"+queue,encoding="utf8"))[int(part)::int(parts)]:
     t=time.time()

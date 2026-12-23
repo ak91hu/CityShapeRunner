@@ -979,6 +979,12 @@ _CLAUDE_STREETS: Final[dict[str, tuple[Vertex, ...]]] = {
         (0.19, 0.59), (0.52, 0.93), (0.56, 0.33), (0.37, 0.00),
         (0.04, -0.11), (0.04, -0.62),
     ),
+    "urinal": (
+        (-0.50, 1.00), (-0.30, 1.00), (-0.30, 0.66), (-0.02, 0.60),
+        (0.06, 0.40), (0.00, -0.08), (0.50, 0.08), (0.68, -0.08),
+        (0.50, -0.55), (0.05, -0.74), (-0.22, -0.76), (-0.22, -1.00),
+        (-0.50, -1.00),
+    ),
     "vase": (
         (-0.40, -1.00), (0.40, -1.00), (0.76, -0.28), (0.68, 0.16),
         (0.24, 0.52), (0.24, 0.72), (0.48, 1.00), (-0.48, 1.00),
@@ -1073,6 +1079,7 @@ SILHOUETTE_ALIASES: Final[dict[str, tuple[str, ...]]] = {
     "top_hat": ("cilinder",),
     "trousers": ("pants", "nadrág"),
     "truck": ("lorry", "teherautó"),
+    "urinal": ("pissoir", "piszoár"),
     "vase": ("váza",),
     "watering_can": ("locsolókanna",),
     "witch_hat": ("wizard hat", "boszorkánykalap"),
@@ -1216,6 +1223,7 @@ RECOGNISED_AS: Final[dict[str, tuple[str, ...]]] = {
     "tulip": ("tulip", "flower", "rose"),
     "turtle": ("turtle", "tortoise"),
     "umbrella": ("umbrella", "parasol"),
+    "urinal": ("urinal", "pissoir"),
     "vase": ("vase", "urn"),
     "watering_can": ("watering can",),
     "whale": ("whale",),
