@@ -511,6 +511,7 @@ textarea:focus, input:focus, select:focus {
 }
 @media (max-width: 38rem) {
   .site-header { gap: 0.2rem; padding-block: 0.4rem; }
+  .site-header nav a { min-width: 0; line-height: 1.2; text-align: center; white-space: normal; }
   .brand-copy strong { font-size: 1.6rem; }
   .planning-mode { margin-top: 0.6rem; }
   .planner-proof span { font-size: 0.72rem; }
