@@ -409,6 +409,25 @@ GET /health
 The endpoint verifies that the process can answer HTTP requests. It intentionally
 does not call paid or rate-limited external services.
 
+### Check a new release
+
+`/health` answers before the ready drawings are loaded. The server reads them once
+in the background after each start, and requests for drawings wait for that one
+reading. After the release of 2026-12-24 two requests that each read every file
+arrived together on the 0.1 vCPU instance, and the site stopped answering for a few
+minutes. The platform logs were not available, so the cause is inferred from a local
+server capped to a tenth of a CPU:
+
+| First two requests after the start | Before | Now |
+| --- | ---: | ---: |
+| `/street-finds` | 27.7 s | 23.0 s |
+| `/sitemap.xml` | over 30 s | 23.0 s |
+| Slowest `/health` meanwhile (limit 5 s) | 4.2 s | 1.9 s |
+| Peak memory | 119 MB | 102 MB |
+
+After a release, request `/street-finds` first, then `/sitemap.xml`, and check that
+the numbers of places and drawings match the repository.
+
 ## Packaging note
 
 Python wheels include the prompt templates from

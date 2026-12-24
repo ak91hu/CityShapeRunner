@@ -12,6 +12,7 @@ import unicodedata
 from collections import Counter
 from functools import lru_cache
 from pathlib import Path
+from threading import Lock
 from typing import Final
 
 from . import geo
@@ -26,6 +27,10 @@ _DISTANCE_TOLERANCE = 0.3
 _FEATURED = 6
 # A small town with two drawings also shows those of its neighbours.
 _ENOUGH = 8
+_READING = Lock()
+_Index = tuple[
+    tuple[tuple[str, geo.LatLon, list[str], Path], ...], tuple[dict, ...], dict[str, dict[Path, float]], dict[str, list[str]],
+]
 
 HUNGARIAN_LABELS: Final[dict[str, str]] = {
     "acorn": "makk", "airplane": "repülőgép", "anchor": "horgony", "anvil": "üllő", "apple": "alma", "arrow": "nyíl",
@@ -99,15 +104,18 @@ _city = lru_cache(maxsize=4)(_load)
 
 
 @lru_cache(maxsize=1)
-def _index() -> tuple[tuple[tuple[str, geo.LatLon, list[str], Path], ...], tuple[dict, ...], dict[str, dict[Path, float]]]:
+def _read_index() -> _Index:
     """City names with centres and the sport of each find, the best find of the most
-    varied cities, and for every shape the cities that have it with their best likeness."""
+    varied cities, for every shape the cities that have it with their best likeness, and
+    the page of every find."""
     cities: list[tuple[str, geo.LatLon, list[str], Path]] = []
     best: list[tuple[float, str, str, Path, int]] = []
     drawn: dict[str, dict[Path, float]] = {}
+    listed: dict[str, list[str]] = {}
     for path in sorted(_STORE.glob("*.json")):
         data = _load(path)
         cities.append((data["city"], tuple(data["center"]), [find["sport"] for find in data["finds"]], path))
+        listed[path.stem] = [find["page"] for find in data["finds"]]
         for find in data["finds"]:
             there = drawn.setdefault(find["shape"], {})
             there[path] = max(find["likeness"], there.get(path, 0.0))
@@ -119,7 +127,13 @@ def _index() -> tuple[tuple[tuple[str, geo.LatLon, list[str], Path], ...], tuple
         if len(chosen) == _FEATURED:
             break
     featured = [{**_load(path)["finds"][place], "city": name} for _, _, name, path, place in chosen]
-    return tuple(cities), tuple(featured), drawn
+    return tuple(cities), tuple(featured), drawn, listed
+
+
+def _index() -> _Index:
+    # Reading every file twice at once keeps a tenth of a CPU busy until /health fails.
+    with _READING:
+        return _read_index()
 
 
 def cities() -> list[dict]:
@@ -129,6 +143,11 @@ def cities() -> list[dict]:
 def slugs() -> dict[str, tuple[str, int]]:
     """The page name of every prepared city, with its name and number of finds."""
     return {path.stem: (name, len(sports)) for name, _, sports, path in _index()[0]}
+
+
+def pages() -> dict[str, list[str]]:
+    """The address of every drawing by the page name of its city."""
+    return _index()[3]
 
 
 def city(slug: str) -> dict | None:

@@ -7,6 +7,7 @@ import importlib.util
 import json
 import math
 import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from types import SimpleNamespace
@@ -317,7 +318,7 @@ def _prepare(tmp_path, monkeypatch):
         json.dumps({"city": "Town", "center": [47.0, 19.0], "complete": True, "finds": finds}), "utf-8",
     )
     monkeypatch.setattr(ready_finds, "_STORE", tmp_path)
-    ready_finds._index.cache_clear()
+    ready_finds._read_index.cache_clear()
     ready_finds._city.cache_clear()
 
 
@@ -329,8 +330,33 @@ def small_server(tmp_path, monkeypatch):
     monkeypatch.setattr(niche.street_graph, "graph_for_area", lambda *args, **kwargs: pytest.fail("loaded streets"))
     yield TestClient(app)
     get_settings.cache_clear()
-    ready_finds._index.cache_clear()
+    ready_finds._read_index.cache_clear()
     ready_finds._city.cache_clear()
+
+
+def test_first_visitors_wait_for_one_reading_of_the_drawings(small_server, monkeypatch):
+    read = []
+    load = ready_finds._load
+
+    def slow(path):
+        read.append(path)
+        time.sleep(0.05)
+        return load(path)
+
+    monkeypatch.setattr(ready_finds, "_load", slow)
+    with ThreadPoolExecutor(4) as visitors:
+        assert len({id(index) for index in visitors.map(lambda _: ready_finds._index(), range(4))}) == 1
+    # Once for the index and once for its featured drawing.
+    assert len(read) == 2
+
+
+def test_the_server_reads_the_drawings_at_start_and_lists_them_without_their_files(small_server, tmp_path):
+    with TestClient(app):
+        pass
+    (tmp_path / "town.json").unlink()
+    with TestClient(app) as started:
+        assert "/drawings/town/cat-8-1-km<" in started.get("/sitemap.xml").text
+        assert started.get("/street-finds").json()["cities"] == [{"name": "Town", "finds": 3}]
 
 
 def test_small_servers_answer_prepared_cities_without_loading_streets(small_server):
