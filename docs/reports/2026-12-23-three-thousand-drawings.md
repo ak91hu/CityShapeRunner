@@ -1,40 +1,41 @@
-# 3734 kész rajz — 2026-12-23
+# 3637 kész rajz — 2026-12-23
 
-**3734 kész rajz van 322 településen; ebből 3700 magyar, 319 magyar
-településen.** Előtte 410 volt, ebből 376 magyar, 41 városban. Mind a 410
-korábbi rajz címe és tartalma változatlan. Az app beépített 50 nagyobb magyar
+**3637 kész rajz van 322 településen; ebből 3604 magyar, 319 magyar
+településen.** Előtte 410 volt, ebből 376 magyar, 41 városban. A 410
+korábbi rajz közül csak azok kerültek ki, amelyek nem végig valódi úton
+vezettek. Az app beépített 50 nagyobb magyar
 városa közül (`MAJOR_HUNGARIAN_CITIES`) **49-nek van rajza, Salgótarjánnak
 nincs.** Magyarország 3156 településének többségén sincs saját rajz: ezeknél az
 app a legközelebbi kész rajzokat ajánlja.
 
-Legalább tíz rajz 74 településen van:
+Legalább tíz rajz 73 településen van:
 
 | Település | Rajz | Település | Rajz | Település | Rajz | Település | Rajz |
 | --- | ---: | --- | ---: | --- | ---: | --- | ---: |
-| Budapest | 605 | Mosonmagyaróvár | 42 | Zalaegerszeg | 24 | Csorvás | 14 |
-| Szeged | 163 | Gödöllő | 40 | Tárnok | 23 | Hajdúszoboszló | 14 |
-| Debrecen | 88 | Karcag | 39 | Békés | 22 | Vecsés | 14 |
-| Pécs | 85 | Orosháza | 36 | Csömör | 22 | Balatonfüred | 13 |
-| Hódmezővásárhely | 81 | Kiskunfélegyháza | 35 | Sopron | 21 | Budakalász | 13 |
-| Cegléd | 78 | Székesfehérvár | 35 | Szekszárd | 21 | Keszthely | 13 |
-| Kecskemét | 70 | Miskolc | 33 | Hajdúböszörmény | 20 | Mezőtúr | 13 |
-| Gyál | 67 | Dunaharaszti | 32 | Szarvas | 20 | Bácsalmás | 12 |
-| Nyíregyháza | 64 | Kiskunhalas | 31 | Szombathely | 19 | Esztergom | 12 |
-| Győr | 62 | Törökbálint | 30 | Gárdony | 18 | Tatabánya | 12 |
-| Érd | 62 | Gyöngyös | 29 | Nagykanizsa | 18 | Balatonalmádi | 11 |
-| Békéscsaba | 61 | Hajdúnánás | 29 | Vác | 18 | Kiskőrös | 11 |
-| Jászberény | 60 | Eger | 28 | Kisújszállás | 17 | Monor | 11 |
-| Makó | 57 | Kaposvár | 28 | Törökszentmiklós | 17 | Üröm | 11 |
-| Nagykőrös | 57 | Szentes | 28 | Jászapáti | 16 | Celldömölk | 10 |
-| Budaörs | 53 | Veszprém | 28 | Balassagyarmat | 15 | Kalocsa | 10 |
-| Dunakeszi | 52 | Diósd | 26 | Mezőberény | 15 | Remeteszőlős | 10 |
-| Baja | 51 | Pápa | 26 | Mezőkövesd | 15 |  |  |
-| Gyula | 47 | Szolnok | 25 | Nagytarcsa | 15 |  |  |
+| Budapest | 560 | Mosonmagyaróvár | 42 | Tárnok | 23 | Hajdúszoboszló | 14 |
+| Szeged | 159 | Gödöllő | 39 | Békés | 22 | Nagytarcsa | 14 |
+| Debrecen | 86 | Karcag | 39 | Zalaegerszeg | 22 | Vecsés | 14 |
+| Pécs | 85 | Orosháza | 36 | Sopron | 21 | Keszthely | 13 |
+| Hódmezővásárhely | 81 | Székesfehérvár | 34 | Szekszárd | 21 | Mezőtúr | 13 |
+| Cegléd | 77 | Miskolc | 33 | Hajdúböszörmény | 20 | Balatonfüred | 12 |
+| Kecskemét | 69 | Dunaharaszti | 32 | Szarvas | 20 | Budakalász | 12 |
+| Gyál | 65 | Kiskunhalas | 31 | Csömör | 19 | Bácsalmás | 12 |
+| Nyíregyháza | 64 | Kiskunfélegyháza | 30 | Nagykanizsa | 18 | Esztergom | 12 |
+| Győr | 62 | Törökbálint | 30 | Kisújszállás | 17 | Tatabánya | 12 |
+| Érd | 62 | Gyöngyös | 29 | Törökszentmiklós | 17 | Balatonalmádi | 11 |
+| Békéscsaba | 61 | Hajdúnánás | 29 | Vác | 17 | Kiskőrös | 11 |
+| Jászberény | 60 | Eger | 28 | Gárdony | 16 | Monor | 11 |
+| Makó | 57 | Szentes | 28 | Jászapáti | 16 | Üröm | 11 |
+| Nagykőrös | 57 | Veszprém | 28 | Szombathely | 16 | Celldömölk | 10 |
+| Dunakeszi | 52 | Kaposvár | 26 | Balassagyarmat | 15 | Kalocsa | 10 |
+| Baja | 51 | Pápa | 26 | Mezőberény | 15 |  |  |
+| Budaörs | 51 | Diósd | 25 | Mezőkövesd | 15 |  |  |
+| Gyula | 47 | Szolnok | 25 | Csorvás | 14 |  |  |
 
-További 245 településen egytől kilencig terjed a számuk.
+További 246 településen egytől kilencig terjed a számuk.
 
 A magyar rajzok hossza 4,0–22,1 km (a felük 8 km alatti), alakhűségük
-0,786–0,921, és 105-féle alak szerepel köztük. 3472 rajz alakhűsége legalább 0,84.
+0,786–0,921, és 105-féle alak szerepel köztük. 3380 rajz alakhűsége legalább 0,84.
 
 ## Hogyan készültek
 
@@ -64,6 +65,12 @@ meg; ezek a címük miatt maradtak.
 4. **A kész út ellenőrzése.** A 3231 új út középen 0,3%-kal tér el az átnézett
    vonaltól. Az a 132, amely 3%-nál többel tért el, újra név nélküli átnézésre
    került; öt közülük már nem volt egyértelmű, ezek kimaradtak.
+5. **Az út alja.** December 24-én mind a 3700 magyar rajz teljes útvonala alatt
+   ötméterenként megnéztük, milyen OpenStreetMap-út van. Minden méter alatt
+   volt térképezett út, de 96 rajz 25 méternél hosszabban kitaposott ösvényen,
+   peronon, épület belsejében, tervezett vagy lezárt úton ment: ezek kikerültek.
+   Az aluljáró megengedett. A 34 külföldi rajz mentett vonalát külön néztük
+   meg: egy milánói került ki.
 
 Egymáshoz közeli helyeken ugyanaz a rajz csak egyszer szerepel, ezért kevesebb a
 kész rajz, mint a megfelelt vonal.

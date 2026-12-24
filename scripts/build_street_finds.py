@@ -81,6 +81,9 @@ CROSSED_M2 = 500.0
 # Main roads without a pavement and field tracks: legal to walk, not pleasant.
 MAX_EXPOSED = 0.03
 MAX_ROUGH = 0.08
+# Ground that is no built, public way; underpasses are fine.
+NOT_A_STREET = {"platform", "corridor", "proposed", "construction"}
+MAX_OFF_STREET_M = 25
 MAIN_ROADS = {"primary", "primary_link", "secondary", "secondary_link", "tertiary", "tertiary_link"}
 ROUGH = {"dirt", "ground", "earth", "mud", "sand", "grass", "unpaved", "clay"}
 SHEET_COLUMNS, SHEET_ROWS, TILE = 8, 6, 190
@@ -167,6 +170,9 @@ class Pavements:
 
     @staticmethod
     def kind(tags: dict) -> str:
+        underpass = tags.get("tunnel", "no") != "no"
+        if tags.get("informal") == "yes" or not underpass and (tags.get("highway") in NOT_A_STREET or tags.get("indoor", "no") != "no"):
+            return "off street"
         if tags.get("highway") in MAIN_ROADS:
             pavement = {value for key, value in tags.items() if key.startswith("sidewalk")} - {"no", "none"}
             fast = re.match(r"\d+", tags.get("maxspeed", "")) and int(re.match(r"\d+", tags["maxspeed"])[0]) > 50
@@ -179,6 +185,8 @@ class Pavements:
         points = [Point(line.interpolate(step)) for step in np.arange(0, line.length, 20)]
         found = self.tree.query_nearest(points, max_distance=20, all_matches=False)
         kinds = Counter(self.kinds[index] for index in found[1])
+        if kinds["off street"] * 20 > MAX_OFF_STREET_M:
+            return "off street"
         if kinds["exposed"] / len(points) > MAX_EXPOSED:
             return "main road"
         return "rough ground" if kinds["rough"] / len(points) > MAX_ROUGH else None
