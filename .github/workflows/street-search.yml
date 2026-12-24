@@ -34,7 +34,7 @@ jobs:
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: "3.13"
-      - run: pip install -q . numba==0.68.1
+      - run: pip install -q . numba==0.68.1 osmium
       - name: Start the routing service
         run: |
           mkdir -p ors/files ors/config ors/graphs ors/elevation_cache ors/logs && chmod -R 777 ors
@@ -50,10 +50,12 @@ jobs:
       - name: Route
         run: |
           mkdir -p out
-          for i in 0 1; do n=$((${{ matrix.shard }}*2+i)); python search-farm/route.py $n 6 out/routes-$n.json & done; wait
+          for i in 0 1; do n=$((${{ matrix.shard }}*2+i)); python search-farm/walk.py $n 6 walk-$n.json & done; wait
+          docker stop ors
+          python search-farm/ground.py ors/files/hu.pbf out/ground-${{ matrix.shard }}.json.gz walk-*.json
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: routes-${{ matrix.shard }}
+          name: ground-${{ matrix.shard }}
           path: out
           retention-days: 7
           if-no-files-found: error
