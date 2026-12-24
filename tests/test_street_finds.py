@@ -626,6 +626,9 @@ def test_only_lines_that_are_easy_to_follow_are_kept(builder):
     ({"highway": "secondary", "sidewalk": "no"}, "main road"),
     ({"highway": "secondary", "maxspeed": "90"}, "main road"),
     ({"highway": "track"}, "rough ground"),
+    ({"highway": "path", "informal": "yes"}, "off street"),
+    ({"highway": "footway", "indoor": "yes"}, "off street"),
+    ({"highway": "footway", "indoor": "yes", "tunnel": "yes"}, None),
 ])
 def test_unpleasant_streets_are_left_out(builder, tags, problem):
     line = _line((0, 0), (1000, 0))
