@@ -62,8 +62,8 @@ are documented in [Lake Balaton city coverage](balaton-city-coverage.md).
 The planner shows six shuffled ideas from the catalog. “Show different ideas”
 refreshes them without replacing the prompt or moving keyboard focus. It keeps the full searchable
 158-option catalog behind “More shapes, letters, and numbers” so the prompt
-remains the primary control. The catalog combines 247 deterministic route
-templates with 13 built-in vector-font presets:
+remains the primary control. The catalog combines 145 of the 247 deterministic route
+templates with 13 built-in vector-font presets; the others can be requested by name:
 
 | Group | Ideas |
 |---|---|

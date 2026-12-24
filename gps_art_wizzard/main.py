@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import os
 import re
 import time
 import uuid
-from collections.abc import MutableMapping
+from collections.abc import AsyncIterator, MutableMapping
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, Literal
 
@@ -26,6 +28,7 @@ from .logging_config import (
     configure_logging,
     reset_request_id,
 )
+from .tools import ready_finds
 
 configure_logging()
 log = logging.getLogger(__name__)
@@ -89,6 +92,14 @@ class CachedSPAStaticFiles(StaticFiles):
         return response
 
 
+@asynccontextmanager
+async def _lifespan(_: FastAPI) -> AsyncIterator[None]:
+    # Behind the start, which a small server needs most of a minute for.
+    reading = asyncio.create_task(asyncio.to_thread(ready_finds.cities))
+    yield
+    await reading
+
+
 def create_app() -> FastAPI:
     app = FastAPI(
         title="Paceasso",
@@ -96,6 +107,7 @@ def create_app() -> FastAPI:
         "Road matching requires a configured routing provider, and every result must be reviewed "
         "for local access, safety, and current conditions before use.",
         version="0.1.0",
+        lifespan=_lifespan,
     )
     origins = os.getenv("WEB_CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173")
     app.add_middleware(

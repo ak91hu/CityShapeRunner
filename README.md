@@ -19,6 +19,11 @@ route is. Only a route returned by the connected street router can reach the
 download flow; a road-routed result that misses a quality target requires
 explicit review.
 
+Without an idea of your own, pick one of **4231 ready drawings in 325 places**,
+322 of them Hungarian towns. They were found, routed and checked in advance: see
+[paceasso.site/drawings](https://paceasso.site/drawings), or
+[/rajzok](https://paceasso.site/rajzok) in Hungarian.
+
 The visual [engineering implementation guide](docs/architecture/implementation/index.md)
 documents the backend sequence, data classes, placement-search funnel, ORS
 retry state machine, quality formulas, React/Leaflet state flow, and production
@@ -52,7 +57,7 @@ The idea field starts with a random complete catalog example on each page load.
 When session storage is available, the previous example in that tab is excluded;
 editing the request or switching views does not randomize it again.
 
-The project combines 145 deterministic shape templates, a complete A–Z/0–9
+The project combines 247 deterministic shape templates, a complete A–Z/0–9
 vector font, local profiles for 50 major Hungarian cities, all 45 official Lake
 Balaton shore municipalities, and 136 other European cities, optional LLM planning,
 OpenRouteService street routing, quantitative shape validation, and guarded
@@ -89,7 +94,7 @@ Compound requests reuse a related catalog contour as an anatomy/proportion
 anchor without copying it unchanged. Executable geometry and cue review rank
 the valid candidates; invalid or semantically weak candidates trigger at most
 one bounded repair.
-The zero-cost production profile requests one model candidate and adds a
+The production profile requests one model candidate and adds a
 deterministic semantic scaffold locally. Only successful
 generated shapes enter the 128-entry cache. If no model is available, the
 result uses an explicit full-word text fallback instead of reducing the request
@@ -204,11 +209,19 @@ latency results do not predict complete production response times.
 
 ## Find a drawing in your streets
 
-Without an idea, choose **Find one in my streets**. Prepared cities open at once
-with drawings that their streets already hold: each was routed on connected
-streets, passed every quality check and an AI checked that its line looks like the drawing.
-Creating one routes and checks it again, and each has a public page in English
-(`/drawings`) and Hungarian (`/rajzok`) that can be shared with a picture. With
+Without an idea, choose **Find one in my streets**. Prepared places open at once
+with drawings that their streets already hold: 4231 in 325 places, 4–22 km long,
+of 146 different shapes. Each was routed on connected streets, passed every
+quality check and an AI checked that its line looks like the drawing. No drawing
+runs more than 25 m in one go off the streets and paths that OpenStreetMap lists
+as usable; pedestrian underpasses are allowed. The newest 594 include 209 playful
+ones, such as lips, a stiletto boot, a champagne flute or a plunger; none is
+sexual.
+
+Creating a drawing routes and checks it again, and each has a public page in
+English (`/drawings`) and Hungarian (`/rajzok`) that can be shared with a
+picture. The routes were checked on the map, not run, so look yours over before you
+go. With
 `SHAPE_GRAPH_ENABLED=true` any other place can be searched live. See the
 [measurements and limits](docs/reports/2026-12-22-street-finds.md). How the
 Hungarian drawings were chosen, and how to prepare more cities on a
@@ -375,6 +388,9 @@ deterministic route templates plus 13 letter, number, and short-text presets:
 - **Letters, numbers, and text:** A, C, L, M, N, S, U, V, Z, 2, 7, 42,
   and GPS
 
+The other 102 of the 247 templates are not in this list, but work when named in
+the prompt: for example, giraffe, saxophone, teapot, lips or unicorn head.
+
 The complex templates are single continuous silhouettes wherever possible,
 preserve recognisable high-curvature landmarks, and use longer cycling starts
 when their detail needs more road-network resolution. They are starting points,
@@ -398,7 +414,7 @@ hill, or mountain recommendation profiles. These are planning priors, not a
 claim that every neighbourhood is suitable for every drawing.
 
 Smart suggestions no longer use a fixed city mascot. The planner measures all
-145 route templates, combines their continuity, turning complexity, directional
+247 route templates, combines their continuity, turning complexity, directional
 order, aspect ratio, and routeability with the selected city's street context,
 activity, and distance, then sends three diverse continuous shapes through the
 real placement and routing checks. The result explains why the winning shape
@@ -474,13 +490,19 @@ always-on but resource-limited and has no production SLA; the deployment guide
 records the exact service, port, health-check, environment, and Loki-sink
 settings.
 
-The production image embeds a pinned OpenCode CLI and configures a zero-cost,
-text-only model in `essential` mode. The 256 MB Northflank Sandbox profile keeps
+The production image runs in `essential` mode: known shapes, cities and planning
+need no model, and only custom drawings call GPT-6 Luna through the remote
+OpenCode API, or Groq for half of the visitors when its key is set. The image
+also embeds a pinned OpenCode CLI, but the 256 MB Northflank Sandbox profile keeps
 `OPENCODE_SERVER_AUTOSTART=false`: a resident OpenCode child does not fit beside
-the web process reliably, so production uses the deterministic shape pipeline
-and remains responsive. Larger deployments can opt in to the free model by
-enabling autostart. A failed opt-in child is terminated before the API starts,
-so it cannot leak CPU or memory into the web service.
+the web process reliably. Larger deployments can enable autostart. A failed
+opt-in child is terminated before the API starts, so it cannot leak CPU or
+memory into the web service.
+
+The server answers `/health` first and then reads the ready drawings once, in the
+background. For the first seconds after a start, requests for drawings wait for
+that one reading; see the
+[deployment guide](docs/operations/deployment.md#check-a-new-release).
 
 > Generated routes are planning candidates, not safety guarantees. Review every
 > route against current access rules, crossings, closures, terrain, and local

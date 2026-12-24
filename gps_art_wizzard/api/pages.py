@@ -643,13 +643,10 @@ def one_drawing_hu(slug: str, drawing: str) -> HTMLResponse:
     return _one_drawing("hu", slug, drawing)
 
 
-@lru_cache(maxsize=1)
 def _addresses() -> str:
     pages = ["/drawings"]
-    for slug in ready_finds.slugs():
-        data = ready_finds.city(slug)
-        if data:
-            pages += [f"/drawings/{slug}", *(find["page"] for find in data["finds"])]
+    for slug, drawings in ready_finds.pages().items():
+        pages += [f"/drawings/{slug}", *drawings]
     addresses = ["/", *(_address(page, language) for language in _FOLDERS for page in pages)]
     return "".join(f"<url><loc>{_SITE}{address}</loc></url>" for address in addresses)
 
