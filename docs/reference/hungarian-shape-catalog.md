@@ -69,12 +69,13 @@ requests and high-detail shapes receive longer presets. Hungarian aliases and
 common inflected request forms are registered for terms such as `paprikát`,
 `Rubik-kockát`, `szürkemarhát`, `kürtőskalácsot`, and `gyógyfürdőt`.
 
-The production uniqueness audit now compares all 22,791 pairs in the
-214-template registry after removing translation, scale, rotation, route start,
+The production uniqueness audit now compares all 30,381 pairs in the
+247-template registry after removing translation, scale, rotation, route start,
 and traversal direction. No new pair reaches the `0.02` duplicate threshold;
 the closest relation among the Hungarian additions is puzzle cube versus drum at
 approximately `0.079`; among the 74 later bold silhouettes it is bow tie versus
-hourglass at approximately `0.047`.
+hourglass at approximately `0.047`; among the 35 playful outlines it is drumstick
+versus magnifying glass at approximately `0.056`.
 This proves that the authored route targets differ. Final routes can still
 collapse on a sparse street graph, so target-specific fidelity and manual
 review remain necessary.
