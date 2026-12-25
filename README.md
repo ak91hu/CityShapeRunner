@@ -19,7 +19,7 @@ route is. Only a route returned by the connected street router can reach the
 download flow; a road-routed result that misses a quality target requires
 explicit review.
 
-Without an idea of your own, pick one of **4247 ready drawings in 325 places**,
+Without an idea of your own, pick one of **4255 ready drawings in 325 places**,
 322 of them Hungarian towns. They were found, routed and checked in advance: see
 [paceasso.site/drawings](https://paceasso.site/drawings), or
 [/rajzok](https://paceasso.site/rajzok) in Hungarian.
@@ -225,7 +225,7 @@ latency results do not predict complete production response times.
 ## Find a drawing in your streets
 
 Without an idea, choose **Find one in my streets**. Prepared places open at once
-with drawings that their streets already hold: 4247 in 325 places, 4–22 km long,
+with drawings that their streets already hold: 4255 in 325 places, 4–22 km long,
 of 146 different shapes. Each was routed on connected streets, passed every
 quality check and an AI checked that its line looks like the drawing. No drawing
 runs more than 25 m in one go off the streets and paths that OpenStreetMap lists
