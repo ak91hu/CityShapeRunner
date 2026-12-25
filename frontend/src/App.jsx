@@ -131,6 +131,8 @@ const CORE_IDEAS = [
   { glyph: "7", label: "Number 7", category: "Letters, numbers & text", prompt: "draw the number 7 while running in Debrecen, about 8 km" },
   { glyph: "42", label: "Number 42", category: "Letters, numbers & text", prompt: "draw the number 42 while cycling in Eger, about 20 km" },
   { glyph: "GPS", label: "Text GPS", category: "Letters, numbers & text", prompt: "write GPS while cycling in Budapest, about 25 km" },
+  { glyph: "Penis", label: "Penis", category: "Adult outlines", prompt: "a penis run in Budapest, about 12 km" },
+  { glyph: "Vaginal opening", label: "Vaginal opening", category: "Adult outlines", prompt: "a vaginal opening run in Budapest, about 12 km" },
 ];
 
 // Authored as routable, single-outline silhouettes in the backend catalogue.
@@ -240,6 +242,7 @@ const IDEA_CATEGORIES = [
   "Objects",
   "Symbols",
   "Letters, numbers & text",
+  "Adult outlines",
 ];
 const MAP_PLACEMENT_FALLBACK_SHAPES = [
   { id: "heart", label: "Heart" },
@@ -278,6 +281,8 @@ function ideaGlyph(idea) {
     Diamond: "M12 2L22 12L12 22L2 12Z",
     Triangle: "M12 3L22 21H2Z",
     Square: "M4 4H20V20H4Z",
+    Penis: "M12 2C14 2 16 4 16 6L18 7L18 9L15 10L15 15L18 16L19 18L16 21L13 22L12 20L11 22L8 21L5 18L6 16L9 15L9 10L6 9L6 7L8 6C8 4 10 2 12 2Z",
+    "Vaginal opening": "M12 22L9 18L6 13L5 10L3 9L6 7L9 5L12 6L10 8L8 12L9 16L12 17L15 16L16 12L14 8L12 6L15 5L18 7L21 9L19 10L18 13L15 18Z",
   };
   if (outlines[idea.label]) return (
     <svg className="shape-symbol" viewBox="0 0 24 24" aria-hidden="true" focusable="false">

@@ -70,7 +70,7 @@ common inflected request forms are registered for terms such as `paprikát`,
 `Rubik-kockát`, `szürkemarhát`, `kürtőskalácsot`, and `gyógyfürdőt`.
 
 The production uniqueness audit now compares all 30,381 pairs in the
-247-template registry after removing translation, scale, rotation, route start,
+249-template registry after removing translation, scale, rotation, route start,
 and traversal direction. No new pair reaches the `0.02` duplicate threshold;
 the closest relation among the Hungarian additions is puzzle cube versus drum at
 approximately `0.079`; among the 74 later bold silhouettes it is bow tie versus

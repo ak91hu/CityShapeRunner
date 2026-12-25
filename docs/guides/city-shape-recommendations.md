@@ -4,7 +4,7 @@
 
 A recommendation is a shortlist for measurement, not a claim that a shape is
 guaranteed to work throughout a city. The application scores every one of its
-247 route templates and builds a shortlist of up to three continuous,
+249 route templates and builds a shortlist of up to three continuous,
 geometrically diverse candidates for the existing placement/routing pipeline.
 The search seed chooses a primary among candidates within 0.03 of the strongest
 prior, while retaining that strongest prior in the shortlist. Different seeds
@@ -43,7 +43,7 @@ more corners without forcing impractically short street segments. Cycling has
 its own capacity adjustment instead of reusing the running result.
 
 The catalog also contains 16 researched Hungary-friendly motifs. Their example
-cities are discovery shortcuts, not hard-coded ranking bonuses: the same 247-way
+cities are discovery shortcuts, not hard-coded ranking bonuses: the same 249-way
 geometry score and live routing checks apply. See
 [Hungary-friendly GPS-art shapes](../reference/hungarian-shape-catalog.md) for the cultural
 sources, city pairings, distance guidance, and duplicate audit.
@@ -94,7 +94,7 @@ receive a bear merely because of its symbolism: the bear must compete on the
 same geometric and routing evidence as every other template. The actual
 shortlist also changes with distance and activity.
 
-## Audit of all 247 route templates
+## Audit of all 249 route templates
 
 The registry audit below is generated from geometry. “Disconnected” shapes
 remain available when the user explicitly requests them, but they are not used
@@ -109,12 +109,14 @@ unwanted transfer lines.
 | Moderate open/orthogonal | axe, battery, broom, chair, champagne flute, cleaver, flag, kite, lightning, lipstick, plunger, popsicle, rock hand, stairs, stiletto boot, toilet, top hat, trousers | Useful on constrained or elongated street fabrics with an ordered axis. |
 | Moderate continuous outline | anvil, arrow, balloon, banana, baseball cap, bird, bow tie, boxer shorts, carnival mask, cat face, christmas stocking, coat hanger, cocktail glass, crown, dress, drum, eiffel tower, flower, fox, helmet, high heel, hourglass, location pin, mitten, mushroom, necktie, octagon, owl, paper plane, pizza slice, pomegranate, puzzle cube, rocket, smoking pipe, sneaker, spade suit, star, sun hat, teardrop, tent, thong, unicorn head, urinal, vase | Main medium-distance pool. Ranking depends heavily on grid/radial order, terrain, barriers, and activity. |
 | Detailed orthogonal | bathtub, beer mug, bus, cactus, camera, candle, castle, chess rook, computer, cross, dog, factory, folk gate, fork, giraffe, hammer, handbag, ladder, lighthouse, lock, perfume bottle, plug, robot, rolling pin, sanitary pad, scissors, ship, shovel, space invader, submarine, suspension bridge, sword, table, table lamp, train, trident, truck | Reserved for longer routes with ordered, connected streets. |
-| Detailed continuous outline | 123 one-path templates, including ant, butterfly, cauldron, cherries, chimney cake, corset, dachshund, elephant, flamingo, grape cluster, grey cattle, horseshoe, kangaroo, moustache, octopus, rubber duck, skull, snake, stag, stethoscope, swan, thermal bath, tractor, volcano, water tower, wheat, windmill, wine glass | Considered for long routes when city detail capacity is high; otherwise the overshoot penalty keeps them out of the expensive shortlist. |
+| Detailed continuous outline | 125 one-path templates, including ant, butterfly, cauldron, cherries, chimney cake, corset, dachshund, elephant, flamingo, grape cluster, grey cattle, horseshoe, kangaroo, moustache, octopus, penis, rubber duck, skull, snake, stag, stethoscope, swan, thermal bath, tractor, vaginal opening, volcano, water tower, wheat, windmill, wine glass | Considered for long routes when city detail capacity is high; otherwise the overshoot penalty keeps them out of the expensive shortlist. |
 | Disconnected | dolphin, dragon, helix, horse, mug, sun | Analysed but excluded from automatic top-three selection. Still usable as an explicit user choice with normal routing and review gates. |
+
+Penis and vaginal opening sit in the detailed continuous family, but automatic suggestions skip them. Naming either one still uses the normal street router and quality gates.
 
 ## Runtime decision sequence
 
-1. Analyse the complete 247-template registry; cached immutable geometry
+1. Analyse the complete 249-template registry; cached immutable geometry
    profiles make later requests inexpensive.
 2. Derive continuous city traits from the curated local geography profile.
 3. Cap supported detail using activity and distance.

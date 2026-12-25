@@ -524,7 +524,31 @@ def test_shape_catalog_includes_both_expansion_sets():
     assert EXTENDED_SHAPE_NAMES.isdisjoint(AUTHORED_OUTLINES)
     assert EXTENDED_SHAPE_NAMES.isdisjoint(HUNGARIAN_OUTLINES)
     assert AUTHORED_OUTLINES.keys().isdisjoint(HUNGARIAN_OUTLINES)
-    assert len(shape_library.SHAPES) == 247
+    assert len(shape_library.SHAPES) == 249
+
+
+def test_adult_outlines_keep_street_scale_landmarks():
+    penis_name, penis_paths, penis_closed = shape_library.get_shape("penis")
+    opening_name, opening_paths, opening_closed = shape_library.get_shape("vaginal_opening")
+
+    assert penis_name == "penis" and opening_name == "vaginal_opening"
+    assert penis_closed and opening_closed
+    assert len(penis_paths) == 1 and len(opening_paths) == 1
+    penis = penis_paths[0]
+    opening = opening_paths[0]
+    assert LineString(penis).is_simple and LineString(opening).is_simple
+
+    shaft = [abs(x) for x, y in penis if 0.0 <= y <= 0.35]
+    glans = [abs(x) for x, y in penis if y >= 0.55]
+    lobes = [y for x, y in penis if abs(x) >= 0.35 and y < 0]
+    cleft = [y for x, y in penis if abs(x) <= 0.05 and y < 0]
+    assert max(glans) - max(shaft) >= 0.20  # corona shelf, not a smooth mushroom cap
+    assert min(cleft) - min(lobes) >= 0.25  # scrotal cleft wider than a junction wiggle
+
+    bay_walls = [abs(x) for x, y in opening if -0.30 <= y <= 0.45 and abs(x) <= 0.36]
+    eaves = [abs(x) for x, y in opening if 0.32 <= y <= 0.40]
+    assert max(bay_walls) >= 0.24  # opening wider than a street-scale slit
+    assert max(eaves) >= 0.65  # hood overhangs the bay
 
 
 def test_robot_template_keeps_large_robot_landmarks_after_road_snapping():
@@ -587,6 +611,10 @@ def test_extended_shapes_are_single_routable_non_self_intersecting_paths(shape_n
         ("rajzolj szürkemarhát Debrecenben", "grey_cattle"),
         ("a kürtőskalács run in Budapest", "chimney_cake"),
         ("cycle a thermal bath in Hajdúszoboszló", "thermal_bath"),
+        ("a penis run in Budapest, about 12 km", "penis"),
+        ("rajzolj egy pénisz alakot", "penis"),
+        ("a vaginal opening run in Budapest, about 12 km", "vaginal_opening"),
+        ("rajzolj egy hüvelynyílás alakot", "vaginal_opening"),
     ],
 )
 def test_extended_shape_keywords_resolve_to_canonical_templates(prompt, expected):
@@ -641,6 +669,8 @@ def test_hungarian_catalog_prompts_take_the_local_template_fast_path(
         ("cycle a maple leaf in Debrecen, 24 km", "maple_leaf"),
         ("draw a castle in Székesfehérvár, 20 km", "castle"),
         ("a robot run in Budapest, about 8 km", "robot"),
+        ("a penis run in Budapest, about 12 km", "penis"),
+        ("a vaginal opening run in Budapest, about 12 km", "vaginal_opening"),
     ],
 )
 def test_extended_templates_use_the_local_intent_to_shape_pipeline(
@@ -2809,7 +2839,7 @@ def test_shape_recommender_profiles_every_registered_template():
     profiles = shape_recommender.shape_catalog_profiles()
 
     assert profiles.keys() == shape_library.SHAPES.keys()
-    assert len(profiles) == 247
+    assert len(profiles) == 249
     assert all(profile.path_count >= 1 for profile in profiles.values())
     assert all(0.0 <= profile.complexity <= 1.0 for profile in profiles.values())
     assert all(0.0 <= profile.routeability <= 1.0 for profile in profiles.values())
@@ -2954,6 +2984,8 @@ def test_every_catalogued_city_gets_three_measurable_recommendations():
             assert len(names) == 3
             assert len(set(names)) == 3
             assert "lightning" not in names
+            assert "penis" not in names
+            assert "vaginal_opening" not in names
             assert all(item.shape.path_count == 1 for item in recommendations)
             assert all(item.reason.startswith("For ") for item in recommendations)
 

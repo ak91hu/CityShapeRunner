@@ -393,7 +393,7 @@ test("designer controls are accessible and fit a narrow viewport", async ({ page
   await expect(page.getByLabel("City", { exact: true }).locator('option[value="Timișoara"]')).toHaveCount(1);
   await page.getByRole("radio", { name: "Describe it" }).check();
   await page.getByText("More shapes, letters, and numbers").click();
-  await expect(page.locator(".idea-catalog").getByRole("button")).toHaveCount(158);
+  await expect(page.locator(".idea-catalog").getByRole("button")).toHaveCount(160);
   const catalogue = page.locator(".idea-catalog");
   await expect(catalogue.getByRole("button", { name: "Letter A" })).toBeVisible();
   await expect(catalogue.getByRole("button", { name: "Robot" })).toBeVisible();

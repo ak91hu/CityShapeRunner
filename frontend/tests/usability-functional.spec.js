@@ -85,7 +85,7 @@ test("the catalog combines category and text filters and can recover from no mat
   await expect(page.getByLabel("Filter options")).toBeFocused();
   await expect(page.getByLabel("Filter options")).toHaveValue("");
   await expect(page.getByLabel("Category", { exact: true })).toHaveValue("");
-  await expect(catalog.locator(".idea-group button")).toHaveCount(158);
+  await expect(catalog.locator(".idea-group button")).toHaveCount(160);
   await expect(page.getByLabel("Drawing and location")).toHaveValue("a turtle run in Keszthely, about 14 km");
 });
 

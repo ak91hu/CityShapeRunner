@@ -170,7 +170,7 @@ Source: [GOV.UK Design System — Select](https://design-system.service.gov.uk/c
 
 ### Keep a large shape catalog findable
 
-Exposing 158 choices as one uninterrupted field of chips would make scanning
+Exposing 160 choices as one uninterrupted field of chips would make scanning
 slow and bury familiar options. Six shuffled ideas stay beside the prompt;
 refreshing them preserves the prompt and keyboard focus. The
 full catalog is grouped by plain-language category and has a labelled search

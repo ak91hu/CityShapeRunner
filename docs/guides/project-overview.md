@@ -1,6 +1,6 @@
 # Paceasso project guide
 
-Enter an idea such as “heart, Budapest, running, 8 km”, choose one of 158 catalog
+Enter an idea such as “heart, Budapest, running, 8 km”, choose one of 160 catalog
 options, or enter a city, activity, and distance. The planner creates and places
 the outline, routes it over streets, measures the match, and retains every fully
 routed candidate. Candidates that pass all independent shape, street, distance,
@@ -41,7 +41,7 @@ For a city-based suggestion, enter:
 context to choose a template, placement, and orientation likely to fit the
 street network.
 
-The choice is computed from the full 247-template registry rather than a fixed
+The choice is computed from the full 249-template registry rather than a fixed
 city-to-symbol table. Shape continuity, turns, directional order, proportions,
 and detail are scored against city grid/connectivity, barriers, terrain,
 activity, and requested distance. Up to three diverse continuous templates are
@@ -61,8 +61,8 @@ are documented in [Lake Balaton city coverage](balaton-city-coverage.md).
 
 The planner shows six shuffled ideas from the catalog. “Show different ideas”
 refreshes them without replacing the prompt or moving keyboard focus. It keeps the full searchable
-158-option catalog behind “More shapes, letters, and numbers” so the prompt
-remains the primary control. The catalog combines 145 of the 247 deterministic route
+160-option catalog behind “More shapes, letters, and numbers” so the prompt
+remains the primary control. The catalog combines 147 of the 249 deterministic route
 templates with 13 built-in vector-font presets; the others can be requested by name:
 
 | Group | Ideas |
@@ -74,6 +74,7 @@ templates with 13 built-in vector-font presets; the others can be requested by n
 | Objects | Original object set plus 30 single-outline subjects, including robot, lighthouse, camera, paper plane, train, and windmill |
 | Symbols | Crown, skull, DNA helix, speech bubble, location pin, chess pawn, compass, ghost, lock, medal |
 | Letters, numbers & text | A, C, L, M, N, S, U, V, Z, 2, 7, 42, GPS |
+| Adult outlines | Penis, vaginal opening |
 
 The selected city and distance in each preset are conservative starting points.
 Complex templates use one continuous silhouette wherever possible, retain
@@ -160,7 +161,7 @@ the [August 2026 algorithm audit](../reports/gps-art-algorithm-audit-2026-08.md)
 |-------|----------------|
 | **IntentAgent** | Parse the natural-language prompt into a structured intent (shape, city, sport, distance, text, suggest). Known template/text requests take a deterministic no-network fast path. |
 | **PlanningAgent** | Resolve supported cities from the local route database, study curated geography, and commit street-grid rotation, safe offsets, and a distinct city/activity suggestion. |
-| **ShapeAgent** | Turn the intent into a 2D polyline — 247 templates, a complete A–Z/0–9 vector font, short text outlines, or two schema-bounded LLM alternatives with catalog-guided structure and executable validation. |
+| **ShapeAgent** | Turn the intent into a 2D polyline — 249 templates, a complete A–Z/0–9 vector font, short text outlines, or two schema-bounded LLM alternatives with catalog-guided structure and executable validation. |
 | **PlacementAgent** | Project the design at the target distance using sport- and shape-specific road-detour priors learned from measured ORS results. |
 | **PreflightAgent** | Screen up to 180 established placements plus 90 creative alternatives, using street-turn evidence when enabled. Batch-snap 18-point guides and retain seven established finalists plus up to two creative alternatives for bounded full routing. |
 | **SnapAgent** | Route the drawing over the OpenRouteService street graph. Error-aware retries widen the radius only for missing-road errors and remove or simplify the exact unconnectable via-point for graph-connectivity errors. |
