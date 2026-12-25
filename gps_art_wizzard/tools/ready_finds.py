@@ -63,6 +63,7 @@ HUNGARIAN_LABELS: Final[dict[str, str]] = {
     "moon": "hold", "mountain": "hegy", "moustache": "bajusz", "mushroom": "gomba", "necktie": "nyakkendő",
     "note": "hangjegy", "octopus": "polip",
     "paprika": "paprika", "peace_hand": "békejel kézzel", "pear": "körte", "pencil": "ceruza", "penguin": "pingvin",
+    "penis": "pénisz",
     "perfume_bottle": "parfümös üveg",
     "pig": "malac", "pine_tree": "fenyőfa", "plug": "villásdugó", "plunger": "vécépumpa", "poop": "kaki",
     "popsicle": "jégkrém",
@@ -83,7 +84,7 @@ HUNGARIAN_LABELS: Final[dict[str, str]] = {
     "trident": "ördögvilla", "trophy": "serleg",
     "trousers": "nadrág", "truck": "teherautó", "tulip": "tulipán", "turtle": "teknős", "umbrella": "esernyő",
     "unicorn_head": "unikornisfej",
-    "urinal": "piszoár", "vase": "váza", "watering_can": "locsolókanna", "whale": "bálna", "windmill": "szélmalom",
+    "urinal": "piszoár", "vaginal_opening": "hüvelynyílás", "vase": "váza", "watering_can": "locsolókanna", "whale": "bálna", "windmill": "szélmalom",
     "wine_glass": "borospohár", "witch_hat": "boszorkánykalap", "wrench": "csavarkulcs",
 }
 
