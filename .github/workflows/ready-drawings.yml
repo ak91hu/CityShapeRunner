@@ -51,15 +51,19 @@ jobs:
 
       - name: Write runtime environment
         env:
+          ORS_API_KEY: ${{ secrets.ORS_API_KEY }}
           ENV_FILE: ${{ secrets.ENV_FILE }}
         run: |
-          if [ -z "$ENV_FILE" ]; then
-            echo "::error::ENV_FILE repository secret is missing"
+          if [ -n "$ORS_API_KEY" ]; then
+            printf 'ORS_API_KEY=%s\n' "$ORS_API_KEY" > .env
+          elif [ -n "$ENV_FILE" ]; then
+            printf '%s\n' "$ENV_FILE" | tr -d '\r' > .env
+          else
+            echo "::error::ORS_API_KEY repository secret is missing"
             exit 1
           fi
-          printf '%s\n' "$ENV_FILE" | tr -d '\r' > .env
           grep -q '^ORS_API_KEY=.' .env || {
-            echo "::error::ORS_API_KEY is missing from ENV_FILE"
+            echo "::error::ORS_API_KEY is missing from the runtime environment"
             exit 1
           }
 
