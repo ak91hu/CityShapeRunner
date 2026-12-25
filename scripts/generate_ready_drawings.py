@@ -34,7 +34,10 @@ WORK = ROOT / "test-results" / "ready-drawings"
 # Extra placement centres besides the city's own centre. The street graph is
 # downloaded once for the city, then each centre searches its 2.5 km radius.
 CITY_CENTERS: dict[str, tuple[tuple[float, float], ...]] = {
-    "Budapest": ((47.515, 19.17), (47.435, 19.1), (47.5, 19.084)),
+    "Budapest": (
+        (47.515, 19.17), (47.435, 19.1), (47.5, 19.084), (47.529, 19.129),
+        (47.455, 19.145), (47.48, 19.255), (47.529, 19.041),
+    ),
     "Debrecen": ((47.554, 21.628), (47.532, 21.666)),
     "Szeged": ((46.253, 20.113), (46.256, 20.189)),
     "Miskolc": ((48.103, 20.749), (48.076, 20.782)),
@@ -74,13 +77,17 @@ def _metres(first: dict, second: dict) -> float:
     )
 
 
-def search(cities: list[str], shapes: list[str], sport: str, distances: list[float], seconds: float) -> list[dict]:
+def search(
+    cities: list[str], shapes: list[str], sport: str, distances: list[float], seconds: float,
+    *, positions: int, refined: int, per_shape: int,
+) -> list[dict]:
     results = []
     for city in cities:
         try:
             result = b.search_city(
                 city, sport, distances, seconds,
                 shapes=tuple(shapes), extra_centers=CITY_CENTERS.get(city, ()),
+                positions=positions, refined=refined, per_shape=per_shape,
             )
         except Exception as error:  # noqa: BLE001 - one city must not stop the others
             print(f"{city}: {type(error).__name__}: {error}", flush=True)
@@ -254,11 +261,17 @@ def main() -> None:
     parser.add_argument("--seconds", type=float, default=240.0)
     parser.add_argument("--max-per-shape", type=int, default=2)
     parser.add_argument("--likeness", type=float, default=0.84)
+    parser.add_argument("--positions", type=int, default=4)
+    parser.add_argument("--refined", type=int, default=60)
+    parser.add_argument("--leads-per-shape", type=int, default=20)
     options = parser.parse_args()
     osm_data._TIMEOUT = httpx.Timeout(90.0, connect=5.0)
     WORK.mkdir(parents=True, exist_ok=True)
 
-    results = search(options.cities, options.shapes, options.sport, options.distances, options.seconds)
+    results = search(
+        options.cities, options.shapes, options.sport, options.distances, options.seconds,
+        positions=options.positions, refined=options.refined, per_shape=options.leads_per_shape,
+    )
     picked = pick(results, options.max_per_shape + 1)
     print(f"{len(picked)} candidates picked for routing", flush=True)
     accepted, rejected = route(picked, options.sport, options.likeness)
