@@ -15,6 +15,7 @@ from __future__ import annotations
 import math
 import time
 from collections import Counter
+from collections.abc import Collection
 from dataclasses import dataclass
 from functools import lru_cache
 
@@ -290,12 +291,19 @@ def find_leads(
     positions: int = 1,
     refined: int = _REFINED_PER_SHAPE,
     per_shape: int = _LEADS_PER_SHAPE,
+    names: Collection[str] | None = None,
 ) -> tuple[list[Lead], int]:
     """Placements worth walking, most promising first, and how many were compared.
 
     ``positions`` is how many separate places each size and angle may keep.
+    ``names`` limits the walk to the requested templates.
     """
     templates = _templates()
+    if names is not None:
+        wanted = set(names)
+        templates = tuple(template for template in templates if template.name in wanted)
+    if not templates:
+        return [], 0
     scales = {
         template.name: distance_km * 1000 / (geo.unit_path_length(list(template.path)) * _STREET_FACTOR)
         for template in templates

@@ -27,6 +27,7 @@ import sys
 import time
 import unicodedata
 from collections import Counter
+from collections.abc import Collection
 from pathlib import Path
 
 import httpx
@@ -255,7 +256,15 @@ def streets_around(center: geo.LatLon, widest: float) -> list[dict]:
     raise RuntimeError("the street map service is busy")
 
 
-def search_city(request: str, sport: str, distances: list[float], seconds: float) -> dict | None:
+def search_city(
+    request: str,
+    sport: str,
+    distances: list[float],
+    seconds: float,
+    *,
+    shapes: Collection[str] | None = None,
+    extra_centers: Collection[geo.LatLon] = (),
+) -> dict | None:
     city, _, point = request.partition("@")
     place = geocoder.geocode(city)
     if place.substituted:
@@ -267,55 +276,61 @@ def search_city(request: str, sport: str, distances: list[float], seconds: float
     pavements = Pavements(streets)
     graph = street_finds.main_network(street_graph.build_graph(streets, sport, RoutePreferences()))
     del streets
-    net = street_tracer.StreetNet(graph, middle)
-    waiting: list[street_finds.Lead] = []
-    for distance_km in distances:
-        found, _ = street_finds.find_leads(
-            graph, middle, distance_km=distance_km, radius_m=RADIUS_M, positions=3, refined=24, per_shape=10,
-        )
-        waiting += found
-    # The closest streets of every distance first, until time runs out. The web
-    # service prefers characterful drawings here; there is time for both.
-    waiting.sort(key=lambda lead: lead.cost + lead.template.character)
     leads: list[dict] = []
     outcomes: Counter = Counter()
+    walked = 0
     deadline = time.monotonic() + seconds
-    for lead in waiting:
+    for spot in (middle, *extra_centers):
         if time.monotonic() > deadline:
             break
-        if sum(other["shape"] == lead.template.name for other in leads) == SPARES_PER_SHAPE:
-            continue
-        outline = street_finds.outline_at(lead.template.name, lead.center, lead.scale_m, lead.rotation_deg)
-        drawn, reason = [], "no route"
-        for turn_m in TURN_COSTS_M:
-            path = street_tracer.trace(net, outline, closed=lead.template.closed, turn_m=turn_m)
-            if path is None:
+        net = street_tracer.StreetNet(graph, spot)
+        waiting: list[street_finds.Lead] = []
+        for distance_km in distances:
+            found, _ = street_finds.find_leads(
+                graph, spot, distance_km=distance_km, radius_m=RADIUS_M, positions=3, refined=24, per_shape=10,
+                names=shapes,
+            )
+            waiting += found
+        # The closest streets of every distance first, until time runs out. The web
+        # service prefers characterful drawings here; there is time for both.
+        waiting.sort(key=lambda lead: lead.cost + lead.template.character)
+        for lead in waiting:
+            if time.monotonic() > deadline:
                 break
-            found = shape_similarity.similarity_diagnostics_between_routes(outline, path)
-            weakest = min(getattr(found, part) for part in street_finds.LIKENESS_PARTS)
-            reason = "unlike" if found.fidelity < 0.78 or weakest < 0.69 else (
-                hard_to_follow(path) or pavements.unpleasant(path) or "kept")
-            if reason == "kept":
-                drawn.append((found.fidelity + weakest, found.fidelity, path))
-        outcomes["kept" if drawn else reason] += 1
-        if not drawn:
-            continue
-        score, likeness, path = max(drawn)
-        leads.append({
-            "shape": lead.template.name, "sport": sport, "distance_km": round(geo.path_distance_m(path) / 1000, 1),
-            "likeness": round(likeness, 3), "score": round(score, 3), "street_preview": sketch(path),
-            "placement": {
-                "center_lat": round(lead.center[0], 6), "center_lon": round(lead.center[1], 6),
-                "scale_m": round(lead.scale_m, 1), "rotation_deg": lead.rotation_deg % 360,
-                "search_radius_m": 200,
-                "street_guides": [
-                    (round(lat, 5), round(lon, 5)) for lat, lon in ors_client._subsample(
-                        path, closed=path[0] == path[-1], max_points=50,
-                    )
-                ],
-            },
-        })
-    print(f"{request} {sport}: {sum(outcomes.values())} of {len(waiting)} walked, {dict(outcomes)}", flush=True)
+            if sum(other["shape"] == lead.template.name for other in leads) == SPARES_PER_SHAPE:
+                continue
+            outline = street_finds.outline_at(lead.template.name, lead.center, lead.scale_m, lead.rotation_deg)
+            drawn, reason = [], "no route"
+            for turn_m in TURN_COSTS_M:
+                path = street_tracer.trace(net, outline, closed=lead.template.closed, turn_m=turn_m)
+                if path is None:
+                    break
+                found = shape_similarity.similarity_diagnostics_between_routes(outline, path)
+                weakest = min(getattr(found, part) for part in street_finds.LIKENESS_PARTS)
+                reason = "unlike" if found.fidelity < 0.78 or weakest < 0.69 else (
+                    hard_to_follow(path) or pavements.unpleasant(path) or "kept")
+                if reason == "kept":
+                    drawn.append((found.fidelity + weakest, found.fidelity, path))
+            outcomes["kept" if drawn else reason] += 1
+            walked += 1
+            if not drawn:
+                continue
+            score, likeness, path = max(drawn)
+            leads.append({
+                "shape": lead.template.name, "sport": sport, "distance_km": round(geo.path_distance_m(path) / 1000, 1),
+                "likeness": round(likeness, 3), "score": round(score, 3), "street_preview": sketch(path),
+                "placement": {
+                    "center_lat": round(lead.center[0], 6), "center_lon": round(lead.center[1], 6),
+                    "scale_m": round(lead.scale_m, 1), "rotation_deg": lead.rotation_deg % 360,
+                    "search_radius_m": 200,
+                    "street_guides": [
+                        (round(lat, 5), round(lon, 5)) for lat, lon in ors_client._subsample(
+                            path, closed=path[0] == path[-1], max_points=50,
+                        )
+                    ],
+                },
+            })
+    print(f"{request} {sport}: {walked} walked, {dict(outcomes)}", flush=True)
     return {"city": city, "center": center, "leads": leads}
 
 

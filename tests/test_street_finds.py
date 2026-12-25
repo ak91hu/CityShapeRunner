@@ -89,6 +89,16 @@ def test_offered_drawings_are_recognisable_outlines():
     assert not names & {"square", "circle", "teardrop", "watermelon_slice", "spider"}
 
 
+def test_lead_search_can_be_limited_to_requested_shapes():
+    elements, _ = _street_elements("penis", east_m=600)
+    graph = street_graph.build_graph(elements)
+    leads, _ = street_finds.find_leads(
+        graph, CENTER, distance_km=DISTANCE_KM, radius_m=900, positions=1, refined=4,
+        per_shape=1, names={"penis"},
+    )
+    assert {lead.template.name for lead in leads} == {"penis"}
+
+
 def test_endpoint_returns_a_placement_the_generator_accepts(monkeypatch):
     elements, _ = _street_elements("swan", east_m=300)
     niche._search_streets.cache_clear()
