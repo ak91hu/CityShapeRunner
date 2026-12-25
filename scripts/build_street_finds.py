@@ -264,6 +264,9 @@ def search_city(
     *,
     shapes: Collection[str] | None = None,
     extra_centers: Collection[geo.LatLon] = (),
+    positions: int = 3,
+    refined: int = 24,
+    per_shape: int = 10,
 ) -> dict | None:
     city, _, point = request.partition("@")
     place = geocoder.geocode(city)
@@ -287,8 +290,8 @@ def search_city(
         waiting: list[street_finds.Lead] = []
         for distance_km in distances:
             found, _ = street_finds.find_leads(
-                graph, spot, distance_km=distance_km, radius_m=RADIUS_M, positions=3, refined=24, per_shape=10,
-                names=shapes,
+                graph, spot, distance_km=distance_km, radius_m=RADIUS_M,
+                positions=positions, refined=refined, per_shape=per_shape, names=shapes,
             )
             waiting += found
         # The closest streets of every distance first, until time runs out. The web
