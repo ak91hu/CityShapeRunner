@@ -12,7 +12,7 @@
 [![Northflank ready](https://img.shields.io/badge/Northflank-ready-6C5CE7)](docs/operations/deployment.md#northflank-developer-sandbox)
 [![Grafana Cloud Logs](https://img.shields.io/badge/Grafana_Cloud-logs-F46800?logo=grafana&logoColor=white)](docs/operations/deployment.md#persistent-and-searchable-grafana-cloud-logs)
 
-Turn a run or ride into a drawing. Describe an idea—or choose from 158 catalog
+Turn a run or ride into a drawing. Describe an idea—or choose from 160 catalog
 options—and Paceasso tests the outline against real streets, compares
 nearby placements and orientations, and shows how recognisable the resulting
 route is. Only a route returned by the connected street router can reach the
@@ -23,6 +23,21 @@ Without an idea of your own, pick one of **4231 ready drawings in 325 places**,
 322 of them Hungarian towns. They were found, routed and checked in advance: see
 [paceasso.site/drawings](https://paceasso.site/drawings), or
 [/rajzok](https://paceasso.site/rajzok) in Hungarian.
+
+## The application
+
+Pictures of [paceasso.site](https://paceasso.site/) on 25 December 2026. They show the
+live site, not a mockup. The heart is a planned street route, not a completed
+run. The green line follows connected streets; the pale line is the target
+drawing. Map data: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors.
+
+![Paceasso homepage with ready GPS drawings you can download](docs/assets/readme/home.png)
+
+![The route planner: describe a drawing, city, activity, and distance](docs/assets/readme/planner.png)
+
+![A 10 km heart run routed on streets in south-east Budapest](docs/assets/readme/heart-budapest.png)
+
+![Paceasso on a phone, with city search and ready drawings](docs/assets/readme/phone.png)
 
 The visual [engineering implementation guide](docs/architecture/implementation/index.md)
 documents the backend sequence, data classes, placement-search funnel, ORS
@@ -57,7 +72,7 @@ The idea field starts with a random complete catalog example on each page load.
 When session storage is available, the previous example in that tab is excluded;
 editing the request or switching views does not randomize it again.
 
-The project combines 247 deterministic shape templates, a complete A–Z/0–9
+The project combines 249 deterministic shape templates, a complete A–Z/0–9
 vector font, local profiles for 50 major Hungarian cities, all 45 official Lake
 Balaton shore municipalities, and 136 other European cities, optional LLM planning,
 OpenRouteService street routing, quantitative shape validation, and guarded
@@ -86,7 +101,7 @@ Nominatim is restricted to inhabited-place results and its administrative bbox
 is reduced to a bounded urban search area. Invalid coordinates fall back
 explicitly instead of entering placement math.
 
-Free-form drawings are not limited to the 158-option catalog either. A named
+Free-form drawings are not limited to the 160-option catalog either. A named
 custom idea is preserved locally, converted into a structured semantic brief
 and one to four bounded route-native candidates, and checked for
 degenerate proportions, transfer lines, duplicates, and self-intersections.
@@ -367,7 +382,7 @@ queries, and the operational troubleshooting checklist.
 The web app draws six shuffled starters from the catalog beside the prompt.
 “Show different ideas” refreshes them while preserving the prompt and keyboard focus.
 It places a searchable
-158-option catalog behind “More shapes, letters, and numbers”. It contains 145
+160-option catalog behind “More shapes, letters, and numbers”. It contains 147
 deterministic route templates plus 13 letter, number, and short-text presets:
 
 - **Hungarian ideas (16):** paprika, puzzle cube, moustache, grape cluster,
@@ -387,8 +402,10 @@ deterministic route templates plus 13 letter, number, and short-text presets:
   chess pawn, compass, ghost, lock, and medal
 - **Letters, numbers, and text:** A, C, L, M, N, S, U, V, Z, 2, 7, 42,
   and GPS
+- **Adult outlines (2):** penis and vaginal opening. Both are single closed
+  silhouettes with street-scale landmarks, and neither is an automatic city suggestion
 
-The other 102 of the 247 templates are not in this list, but work when named in
+The other 102 of the 249 templates are not in this list, but work when named in
 the prompt: for example, giraffe, saxophone, teapot, lips or unicorn head.
 
 The complex templates are single continuous silhouettes wherever possible,
@@ -397,7 +414,7 @@ when their detail needs more road-network resolution. They are starting points,
 not guarantees: the result still depends on local connectivity, access rules,
 and route-provider coverage. Cat, dog, bird, and bat now have separate
 route-readable outlines and distinct catalog markers. A rotation-, scale-,
-start-, and direction-independent audit checks every pair in the 247-template
+start-, and direction-independent audit checks every pair in the 249-template
 registry; see the [shape-template research and uniqueness guard](docs/skills/shape-template-uniqueness.md).
 
 The structured city picker follows the [KSH 2025 list of Hungary's 50 largest
@@ -414,7 +431,7 @@ hill, or mountain recommendation profiles. These are planning priors, not a
 claim that every neighbourhood is suitable for every drawing.
 
 Smart suggestions no longer use a fixed city mascot. The planner measures all
-247 route templates, combines their continuity, turning complexity, directional
+249 route templates, combines their continuity, turning complexity, directional
 order, aspect ratio, and routeability with the selected city's street context,
 activity, and distance, then sends three diverse continuous shapes through the
 real placement and routing checks. The result explains why the winning shape

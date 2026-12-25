@@ -20,7 +20,12 @@ from . import geo, shape_library
 
 # These templates remain available when a user asks for them directly, but are
 # too generic to represent a city-specific automatic suggestion.
-AUTOMATIC_RECOMMENDATION_EXCLUSIONS = frozenset({"lightning"})
+AUTOMATIC_RECOMMENDATION_EXCLUSIONS = frozenset({
+    "lightning",
+    # Explicit outlines stay selectable, but are not city suggestions.
+    "penis",
+    "vaginal_opening",
+})
 
 
 @dataclass(frozen=True)

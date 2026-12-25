@@ -303,13 +303,13 @@ test("refreshing ideas keeps the edited request and shows six unseen choices", a
   await page.locator(".idea-picker").screenshot({ path: test.info().outputPath("fresh-ideas.png") });
 });
 
-test("the full idea catalogue exposes every category and all 158 options", async ({ page }) => {
+test("the full idea catalogue exposes every category and all 160 options", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator(".idea-catalog .idea-chip")).toHaveCount(0);
   expect(await page.locator("*").count()).toBeLessThan(1451);
   await page.getByText("More shapes, letters, and numbers").click();
 
-  await expect(page.locator(".idea-group").getByRole("button")).toHaveCount(158);
+  await expect(page.locator(".idea-group").getByRole("button")).toHaveCount(160);
   for (const category of [
     "Hungarian ideas",
     "Simple shapes",
@@ -318,6 +318,7 @@ test("the full idea catalogue exposes every category and all 158 options", async
     "Objects",
     "Symbols",
     "Letters, numbers & text",
+    "Adult outlines",
   ]) {
     await expect(page.getByRole("region", { name: `${category} ideas` })).toBeVisible();
   }

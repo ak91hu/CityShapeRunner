@@ -1139,6 +1139,85 @@ def location_pin() -> ShapeGen:
     )
 
 
+def penis() -> ShapeGen:
+    """Front view: corona shelf, shaft, and two scrotal lobes.
+
+    The shelf and the cleft are wide on purpose. A meatus slit would vanish
+    once the outline is routed on streets.
+    """
+    return _outline(
+        "penis",
+        [
+            (0.00, -0.48),
+            (-0.16, -0.62),
+            (-0.38, -0.84),
+            (-0.62, -0.72),
+            (-0.70, -0.42),
+            (-0.48, -0.16),
+            (-0.24, 0.02),
+            (-0.22, 0.40),
+            (-0.50, 0.44),
+            (-0.56, 0.62),
+            (-0.48, 0.82),
+            (-0.28, 0.96),
+            (-0.10, 1.02),
+            (0.00, 1.04),
+            (0.10, 1.02),
+            (0.28, 0.96),
+            (0.48, 0.82),
+            (0.56, 0.62),
+            (0.50, 0.44),
+            (0.22, 0.40),
+            (0.24, 0.02),
+            (0.48, -0.16),
+            (0.70, -0.42),
+            (0.62, -0.72),
+            (0.38, -0.84),
+            (0.16, -0.62),
+        ],
+        3,
+    )
+
+
+def vaginal_opening() -> ShapeGen:
+    """Vulva outline whose opening is a wide bay under the hood, not a slit.
+
+    Inner-labia folds are omitted: they are narrower than a street junction
+    and would not survive routing. The hood eaves and the bay stay far enough
+    apart to remain two sides of the route.
+    """
+    return _outline(
+        "vaginal_opening",
+        [
+            (0.00, -1.00),
+            (-0.22, -0.78),
+            (-0.50, -0.36),
+            (-0.58, 0.02),
+            (-0.44, 0.28),
+            (-0.70, 0.36),
+            (-0.48, 0.58),
+            (-0.18, 0.74),
+            (0.00, 0.68),
+            (-0.20, 0.50),
+            (-0.30, 0.16),
+            (-0.26, -0.16),
+            (-0.12, -0.32),
+            (0.12, -0.32),
+            (0.26, -0.16),
+            (0.30, 0.16),
+            (0.20, 0.50),
+            (0.18, 0.74),
+            (0.48, 0.58),
+            (0.70, 0.36),
+            (0.44, 0.28),
+            (0.58, 0.02),
+            (0.50, -0.36),
+            (0.22, -0.78),
+        ],
+        3,
+    )
+
+
 def trophy() -> ShapeGen:
     return _outline(
         "trophy",
@@ -1181,7 +1260,7 @@ SHAPES: dict[str, Callable[[], ShapeGen]] = {g()[0]: g for g in [
     leaf, pine_tree, mushroom, cloud, snowflake, cactus, apple, pear, tulip,
     flame, maple_leaf, turtle, whale, shark, fox, owl, duck, snail, elephant,
     bat, bear, penguin, house, rocket, airplane, car, umbrella, bell, guitar,
-    castle, speech_bubble, location_pin, trophy,
+    castle, speech_bubble, location_pin, trophy, penis, vaginal_opening,
 ]}
 SHAPES.update({name: _authored_generator(name) for name in AUTHORED_OUTLINES})
 SHAPES.update({name: _authored_generator(name) for name in HUNGARIAN_OUTLINES})
@@ -1271,6 +1350,12 @@ KEYWORDS: dict[str, str] = {
     "speech bubble": "speech_bubble", "chat bubble": "speech_bubble",
     "location pin": "location_pin", "map marker": "location_pin",
     "trophy": "trophy", "cup trophy": "trophy",
+    "penis": "penis", "pénisz": "penis", "penisz": "penis", "phallus": "penis",
+    "fasz": "penis",
+    "vaginal opening": "vaginal_opening", "vagina": "vaginal_opening",
+    "vulva": "vaginal_opening", "hüvelynyílás": "vaginal_opening",
+    "huvelynyilas": "vaginal_opening", "hüvely": "vaginal_opening",
+    "huvely": "vaginal_opening", "punci": "vaginal_opening",
 }
 for _shape_name in AUTHORED_OUTLINES:
     KEYWORDS[_shape_name.replace("_", " ")] = _shape_name
